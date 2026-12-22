@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
 )
 
 APP_NAME = "ATLAS"
-__version__ = "1.0.1"
+__version__ = "1.0.5"
 APP_ROOT = Path(__file__).resolve().parent
 GITHUB_REPO = "neirov/ATLAS"
 APP_DIR = Path(os.getenv("APPDATA", str(Path.home()))) / "ATLAS"
@@ -207,7 +207,7 @@ def check_for_update(config, timeout=8):
         if tag and _parse_version(tag) > _parse_version(__version__):
             return {
                 "tag": tag,
-                "version": tag.lstrip("vV"),
+                "version": re.sub(r"^[vV]\.?", "", tag),
                 "notes": (release.get("body") or "").strip(),
                 "zip": f"https://github.com/{GITHUB_REPO}/archive/refs/tags/{tag}.zip",
                 "page": release.get("html_url"),
@@ -219,113 +219,6 @@ def check_for_update(config, timeout=8):
     except Exception:
         pass
 
-    try:
-        commits = _github_json(f"/repos/{GITHUB_REPO}/commits?per_page=1", timeout)
-        if not commits:
-            return None
-        sha = commits[0]["sha"]
-        if sha == (config.get("update_commit") or ""):
-            return None
-        return {
-            "tag": sha[:7],
-            "version": sha[:7],
-            "notes": (commits[0]["commit"]["message"] or "").strip(),
-            "zip": f"https://github.com/{GITHUB_REPO}/archive/{sha}.zip",
-            "page": commits[0].get("html_url"),
-            "commit": sha,
-        }
-    except Exception as exc:
-        log_error("Update check failed: " + repr(exc))
-        return None
-
-
-def apply_update(info):
-    """Download the tag archive and sync every file except user data."""
-    with tempfile.TemporaryDirectory() as tmp:
-        archive = Path(tmp) / "update.zip"
-        request = urllib.request.Request(
-            info["zip"], headers={"User-Agent": f"ATLAS/{__version__}"})
-        with urllib.request.urlopen(request, timeout=120) as response:
-            with archive.open("wb") as handle:
-                shutil.copyfileobj(response, handle)
-
-        with zipfile.ZipFile(archive) as zf:
-            zf.extractall(tmp)
-
-        candidates = [p for p in Path(tmp).iterdir() if p.is_dir()]
-        source = candidates[0] if candidates else Path(tmp)
-
-        copied = 0
-        for path in source.rglob("*"):
-            if not path.is_file():
-                continue
-            relative = path.relative_to(source)
-            if any(part in UPDATE_EXCLUDE_DIRS for part in relative.parts):
-                continue
-            if relative.name in UPDATE_EXCLUDE_FILES:
-                continue
-            target = APP_ROOT / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if target.exists():
-                shutil.copy2(target, target.with_name(target.name + ".bak"))
-            shutil.copy2(path, target)
-            copied += 1
-    return copied
-
-
-def restart_app():
-    try:
-        subprocess.Popen([sys.executable, str(APP_ROOT / "app.py")],
-                         cwd=str(APP_ROOT), close_fds=True)
-    except Exception as exc:
-        log_error("Restart failed: " + repr(exc))
-    QApplication.quit()
-
-
-# ---------------------------------------------------------------------------
-# Auto-update via GitHub
-# ---------------------------------------------------------------------------
-UPDATE_EXCLUDE_DIRS = {".venv", "venv", "__pycache__", ".git", "storage", ".idea", ".vscode"}
-UPDATE_EXCLUDE_FILES = {"config.json", "notes.json", "atlas.log"}
-
-
-def _parse_version(text):
-    numbers = re.findall(r"\d+", str(text or ""))
-    return tuple(int(n) for n in numbers[:4]) or (0,)
-
-
-def _github_json(path, timeout=8):
-    request = urllib.request.Request(
-        "https://api.github.com" + path,
-        headers={
-            "Accept": "application/vnd.github+json",
-            "User-Agent": f"ATLAS/{__version__}",
-        })
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return json.loads(response.read().decode("utf-8"))
-
-
-def check_for_update(config, timeout=8):
-    """Return update info dict or None when already up to date."""
-    try:
-        release = _github_json(f"/repos/{GITHUB_REPO}/releases/latest", timeout)
-        tag = release.get("tag_name") or ""
-        if tag and _parse_version(tag) > _parse_version(__version__):
-            return {
-                "tag": tag,
-                "version": tag.lstrip("vV"),
-                "notes": (release.get("body") or "").strip(),
-                "zip": f"https://github.com/{GITHUB_REPO}/archive/refs/tags/{tag}.zip",
-                "page": release.get("html_url"),
-            }
-        return None
-    except urllib.error.HTTPError as exc:
-        if exc.code != 404:
-            raise
-    except Exception:
-        pass
-
-    # Релизов ещё нет — сравниваем последний коммит основной ветки.
     try:
         commits = _github_json(f"/repos/{GITHUB_REPO}/commits?per_page=1", timeout)
         if not commits:
@@ -2492,8 +2385,6 @@ class Dashboard(AnimatedDialog):
         bl = QHBoxLayout(balance)
         bl.setContentsMargins(24, 20, 24, 20)
         bl.setSpacing(26)
-
-        updateRequested = Signal()
         
         left = QVBoxLayout()
         left.setSpacing(3)
@@ -3345,6 +3236,8 @@ class AtlasApp(QObject):
     def __init__(self, app):
         super().__init__()
         self.app = app
+        self.dashboard = None
+        self.update_dialog = None
         self.config = load_config()
         apply_style(self.app, theme_of(self.config))
         self.radial = RadialMenu(self.config)
@@ -3496,7 +3389,21 @@ class AtlasApp(QObject):
 
     def check_updates(self, manual=False):
         if self._update_thread is not None:
-            return
+            running = False
+            try:
+                running = self._update_thread.isRunning()
+            except RuntimeError:
+                running = False
+            if running:
+                if manual and self.dashboard is not None:
+                    self.dashboard.show_toast("Проверка уже идёт")
+                return
+            self._update_thread = None
+            self._update_worker = None
+
+        if manual and self.dashboard is not None:
+            self.dashboard.show_toast("Проверяем обновления…")
+
         self._update_manual = manual
         worker = UpdateCheckWorker(self.config)
         thread = QThread(self)
@@ -3520,10 +3427,17 @@ class AtlasApp(QObject):
         if info.get("commit"):
             self.config["update_commit"] = info["commit"]
             save_config(self.config)
-        dialog = UpdateDialog(info)
-        dialog.show()
-        dialog.raise_()
-        dialog.activateWindow()
+
+        if self.update_dialog is not None:
+            try:
+                self.update_dialog.close()
+            except RuntimeError:
+                pass
+        self.update_dialog = UpdateDialog(info)
+        self.update_dialog.show()
+        self.update_dialog.raise_()
+        self.update_dialog.activateWindow()
+
 
     def _reset_update_thread(self):
         self._update_thread = None
