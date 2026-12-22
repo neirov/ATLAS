@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
 )
 
 APP_NAME = "ATLAS"
-__version__ = "1.0.3"
+__version__ = "1.0.1"
 APP_ROOT = Path(__file__).resolve().parent
 GITHUB_REPO = "neirov/ATLAS"
 APP_DIR = Path(os.getenv("APPDATA", str(Path.home()))) / "ATLAS"
@@ -3525,6 +3525,9 @@ class AtlasApp(QObject):
         dialog.raise_()
         dialog.activateWindow()
 
+    def _reset_update_thread(self):
+        self._update_thread = None
+        self._update_worker = None
 
     def _visible_dialog(self):
         for dialog in (self.dashboard, self.converter, self.storage, self.notes):
