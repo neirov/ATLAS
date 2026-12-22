@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
 )
 
 APP_NAME = "ATLAS"
-__version__ = "1.0.2"
+__version__ = "1.0.3"
 APP_ROOT = Path(__file__).resolve().parent
 GITHUB_REPO = "neirov/ATLAS"
 APP_DIR = Path(os.getenv("APPDATA", str(Path.home()))) / "ATLAS"
@@ -3367,6 +3367,9 @@ class AtlasApp(QObject):
         self.bridge.activated.connect(self.toggle_radial)
         self.hotkey_filter = WindowsHotkeyFilter(self.bridge.activated.emit)
         self.app.installNativeEventFilter(self.hotkey_filter)
+        self._update_thread = None
+        self._update_worker = None
+        self._update_manual = False
 
         self.tray = QSystemTrayIcon(make_icon(theme_of(self.config)["accent"]), app)
         menu = QMenu()
@@ -3494,11 +3497,12 @@ class AtlasApp(QObject):
     def check_updates(self, manual=False):
         if self._update_thread is not None:
             return
+        self._update_manual = manual
         worker = UpdateCheckWorker(self.config)
         thread = QThread(self)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
-        worker.finished.connect(lambda info: self._on_update_result(info, manual))
+        worker.finished.connect(self._on_update_result)
         worker.finished.connect(thread.quit)
         thread.finished.connect(thread.deleteLater)
         thread.finished.connect(self._reset_update_thread)
@@ -3506,11 +3510,9 @@ class AtlasApp(QObject):
         self._update_thread = thread
         thread.start()
 
-    def _reset_update_thread(self):
-        self._update_thread = None
-        self._update_worker = None
-
-    def _on_update_result(self, info, manual):
+    def _on_update_result(self, info):
+        manual = self._update_manual
+        log_error(f"Update check: {info.get('version') if info else 'up to date'}")
         if not info:
             if manual and self.dashboard is not None:
                 self.dashboard.show_toast("Обновлений нет")
