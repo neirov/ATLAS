@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
 )
 
 APP_NAME = "ATLAS"
-__version__ = "1.0.7"
+__version__ = "1.0.8"
 APP_ROOT = Path(__file__).resolve().parent
 GITHUB_REPO = "neirov/ATLAS"
 APP_DIR = Path(os.getenv("APPDATA", str(Path.home()))) / "ATLAS"
@@ -2536,9 +2536,6 @@ class Dashboard(AnimatedDialog):
         bl = QHBoxLayout(balance)
         bl.setContentsMargins(24, 20, 24, 20)
         bl.setSpacing(26)
-
-        updateRequested = Signal()
-        
         left = QVBoxLayout()
         left.setSpacing(3)
         b_kicker = QLabel("ХРАНИЛИЩЕ ATLAS")
@@ -3404,6 +3401,8 @@ class AtlasApp(QObject):
     def __init__(self, app):
         super().__init__()
         self.app = app
+        self.dashboard = None
+        self.update_dialog = None
         self.config = load_config()
         apply_style(self.app, theme_of(self.config))
         self.radial = RadialMenu(self.config)
@@ -3429,8 +3428,6 @@ class AtlasApp(QObject):
         self._update_thread = None
         self._update_worker = None
         self._update_manual = False
-        self._wait_for_previous_instance()
-        self.register_hotkey()
 
         self.tray = QSystemTrayIcon(make_icon(theme_of(self.config)["accent"]), app)
         menu = QMenu()
@@ -3456,8 +3453,6 @@ class AtlasApp(QObject):
 
         self._wait_for_previous_instance()
         self.register_hotkey()
-        self._update_thread = None
-        self._update_worker = None
         QTimer.singleShot(1500, self.check_updates)
 
     def _check_reminders(self):
@@ -3551,10 +3546,6 @@ class AtlasApp(QObject):
                     self.tray.setToolTip("ATLAS · " + HotkeyCapture._format_value(value))
                 log_error(f"Hotkey registered: {value}")
                 return
-            if ctypes.windll.user32.RegisterHotKey(None, 1, mods, key):
-                self.tray.setToolTip("ATLAS · " + HotkeyCapture._format_value(value))
-                log_error(f"Hotkey registered: {value}")
-                return
             if attempt < 8:
                 log_error(f"Hotkey busy, retry {attempt + 1}")
                 QTimer.singleShot(400, lambda: self.register_hotkey(attempt + 1))
@@ -3593,10 +3584,17 @@ class AtlasApp(QObject):
         if info.get("commit"):
             self.config["update_commit"] = info["commit"]
             save_config(self.config)
-        dialog = UpdateDialog(info)
-        dialog.show()
-        dialog.raise_()
-        dialog.activateWindow()
+
+        if self.update_dialog is not None:
+            try:
+                self.update_dialog.close()
+            except RuntimeError:
+                pass
+        self.update_dialog = UpdateDialog(info)
+        self.update_dialog.show()
+        self.update_dialog.raise_()
+        self.update_dialog.activateWindow()
+
 
     def _reset_update_thread(self):
         self._update_thread = None
