@@ -19,6 +19,7 @@ import urllib.error
 import random
 import uuid
 import webbrowser
+import time
 
 from PySide6.QtCore import (
     Qt, QPoint, QRect, QTimer, Signal, QObject, QSize, Property, QThread, QDateTime,
@@ -40,7 +41,7 @@ from PySide6.QtWidgets import (
 )
 
 APP_NAME = "ATLAS"
-__version__ = "1.0.5"
+__version__ = "1.0.6"
 APP_ROOT = Path(__file__).resolve().parent
 GITHUB_REPO = "neirov/ATLAS"
 APP_DIR = Path(os.getenv("APPDATA", str(Path.home()))) / "ATLAS"
@@ -207,7 +208,7 @@ def check_for_update(config, timeout=8):
         if tag and _parse_version(tag) > _parse_version(__version__):
             return {
                 "tag": tag,
-                "version": re.sub(r"^[vV]\.?", "", tag),
+                "version": tag.lstrip("vV"),
                 "notes": (release.get("body") or "").strip(),
                 "zip": f"https://github.com/{GITHUB_REPO}/archive/refs/tags/{tag}.zip",
                 "page": release.get("html_url"),
@@ -219,6 +220,156 @@ def check_for_update(config, timeout=8):
     except Exception:
         pass
 
+    try:
+        commits = _github_json(f"/repos/{GITHUB_REPO}/commits?per_page=1", timeout)
+        if not commits:
+            return None
+        sha = commits[0]["sha"]
+        if sha == (config.get("update_commit") or ""):
+            return None
+        return {
+            "tag": sha[:7],
+            "version": sha[:7],
+            "notes": (commits[0]["commit"]["message"] or "").strip(),
+            "zip": f"https://github.com/{GITHUB_REPO}/archive/{sha}.zip",
+            "page": commits[0].get("html_url"),
+            "commit": sha,
+        }
+    except Exception as exc:
+        log_error("Update check failed: " + repr(exc))
+        return None
+
+
+def apply_update(info):
+    """Download the tag archive and sync every file except user data."""
+    marker = APP_ROOT / ".update_pending"
+    marker.write_text("pending", encoding="utf-8")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(tmp) / "update.zip"
+        request = urllib.request.Request(
+            info["zip"], headers={"User-Agent": f"ATLAS/{__version__}"})
+        with urllib.request.urlopen(request, timeout=120) as response:
+            with archive.open("wb") as handle:
+                shutil.copyfileobj(response, handle)
+
+        with zipfile.ZipFile(archive) as zf:
+            zf.extractall(tmp)
+
+        candidates = [p for p in Path(tmp).iterdir() if p.is_dir()]
+        source = candidates[0] if candidates else Path(tmp)
+
+        copied = 0
+        for path in source.rglob("*"):
+            if not path.is_file():
+                continue
+            relative = path.relative_to(source)
+            if any(part in UPDATE_EXCLUDE_DIRS for part in relative.parts):
+                continue
+            if relative.name in UPDATE_EXCLUDE_FILES:
+                continue
+            target = APP_ROOT / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if target.exists():
+                shutil.copy2(target, target.with_name(target.name + ".bak"))
+            shutil.copy2(path, target)
+            copied += 1
+    return copied
+
+
+def restart_app():
+    try:
+        subprocess.Popen([sys.executable, str(APP_ROOT / "app.py")],
+                         cwd=str(APP_ROOT), close_fds=True)
+    except Exception as exc:
+        log_error("Restart failed: " + repr(exc))
+    QApplication.quit()
+
+def cleanup_backups():
+    """Remove .bak files left behind by a completed update."""
+    marker = APP_ROOT / ".update_pending"
+    if not marker.is_file():
+        return 0
+    removed = 0
+    for path in APP_ROOT.rglob("*.bak"):
+        try:
+            relative = path.relative_to(APP_ROOT)
+        except ValueError:
+            continue
+        if any(part in UPDATE_EXCLUDE_DIRS for part in relative.parts):
+            continue
+        try:
+            path.unlink()
+            removed += 1
+        except OSError:
+            pass
+    try:
+        marker.unlink()
+    except OSError:
+        pass
+    return removed
+
+def _pid_alive(pid):
+    if sys.platform != "win32":
+        return False
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    STILL_ACTIVE = 259
+    kernel32 = ctypes.windll.kernel32
+    handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return False
+    try:
+        code = ctypes.c_ulong()
+        if kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+            return code.value == STILL_ACTIVE
+        return False
+    finally:
+        kernel32.CloseHandle(handle)
+
+# ---------------------------------------------------------------------------
+# Auto-update via GitHub
+# ---------------------------------------------------------------------------
+UPDATE_EXCLUDE_DIRS = {".venv", "venv", "__pycache__", ".git", "storage", ".idea", ".vscode"}
+UPDATE_EXCLUDE_FILES = {"config.json", "notes.json", "atlas.log"}
+
+
+def _parse_version(text):
+    numbers = re.findall(r"\d+", str(text or ""))
+    return tuple(int(n) for n in numbers[:4]) or (0,)
+
+
+def _github_json(path, timeout=8):
+    request = urllib.request.Request(
+        "https://api.github.com" + path,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": f"ATLAS/{__version__}",
+        })
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def check_for_update(config, timeout=8):
+    """Return update info dict or None when already up to date."""
+    try:
+        release = _github_json(f"/repos/{GITHUB_REPO}/releases/latest", timeout)
+        tag = release.get("tag_name") or ""
+        if tag and _parse_version(tag) > _parse_version(__version__):
+            return {
+                "tag": tag,
+                "version": tag.lstrip("vV"),
+                "notes": (release.get("body") or "").strip(),
+                "zip": f"https://github.com/{GITHUB_REPO}/archive/refs/tags/{tag}.zip",
+                "page": release.get("html_url"),
+            }
+        return None
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404:
+            raise
+    except Exception:
+        pass
+
+    # Релизов ещё нет — сравниваем последний коммит основной ветки.
     try:
         commits = _github_json(f"/repos/{GITHUB_REPO}/commits?per_page=1", timeout)
         if not commits:
@@ -2385,6 +2536,8 @@ class Dashboard(AnimatedDialog):
         bl = QHBoxLayout(balance)
         bl.setContentsMargins(24, 20, 24, 20)
         bl.setSpacing(26)
+
+        updateRequested = Signal()
         
         left = QVBoxLayout()
         left.setSpacing(3)
@@ -3233,11 +3386,24 @@ class WindowsHotkeyFilter(QAbstractNativeEventFilter):
 class AtlasApp(QObject):
     MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, MOD_NOREPEAT = 1, 2, 4, 8, 0x4000
 
+    def _wait_for_previous_instance(self):
+        raw = os.environ.pop("ATLAS_WAIT_PID", "")
+        if not raw:
+            return
+        try:
+            pid = int(raw)
+        except ValueError:
+            return
+        for _ in range(100):
+            if not _pid_alive(pid):
+                log_error(f"Previous instance {pid} exited")
+                return
+            time.sleep(0.1)
+        log_error(f"Previous instance {pid} still alive after 10s")
+
     def __init__(self, app):
         super().__init__()
         self.app = app
-        self.dashboard = None
-        self.update_dialog = None
         self.config = load_config()
         apply_style(self.app, theme_of(self.config))
         self.radial = RadialMenu(self.config)
@@ -3263,6 +3429,8 @@ class AtlasApp(QObject):
         self._update_thread = None
         self._update_worker = None
         self._update_manual = False
+        self._wait_for_previous_instance()
+        self.register_hotkey()
 
         self.tray = QSystemTrayIcon(make_icon(theme_of(self.config)["accent"]), app)
         menu = QMenu()
@@ -3368,7 +3536,7 @@ class AtlasApp(QObject):
                              "Ctrl, Alt, Shift или Win. Например: Ctrl+G.")
         return mods, key
 
-    def register_hotkey(self):
+    def register_hotkey(self, attempt=0):
         try:
             ctypes.windll.user32.UnregisterHotKey(None, 1)
         except Exception:
@@ -3376,10 +3544,15 @@ class AtlasApp(QObject):
         value = self.config.get("hotkey", "ctrl+space")
         try:
             mods, key = self.parse_hotkey(value)
-            if not ctypes.windll.user32.RegisterHotKey(None, 1, mods, key):
-                raise OSError("Windows не зарегистрировала комбинацию: она может быть занята.")
-            self.tray.setToolTip("ATLAS · " + HotkeyCapture._format_value(value))
-            log_error(f"Hotkey registered: {value}")
+            if ctypes.windll.user32.RegisterHotKey(None, 1, mods, key):
+                self.tray.setToolTip("ATLAS · " + HotkeyCapture._format_value(value))
+                log_error(f"Hotkey registered: {value}")
+                return
+            if attempt < 8:
+                log_error(f"Hotkey busy, retry {attempt + 1}")
+                QTimer.singleShot(400, lambda: self.register_hotkey(attempt + 1))
+                return
+            raise OSError("Windows не зарегистрировала комбинацию: она может быть занята.")
         except Exception as exc:
             log_error(f"Hotkey registration failed for {value}: {exc!r}")
             QTimer.singleShot(500, lambda msg=str(exc), val=value: QMessageBox.warning(
@@ -3389,21 +3562,7 @@ class AtlasApp(QObject):
 
     def check_updates(self, manual=False):
         if self._update_thread is not None:
-            running = False
-            try:
-                running = self._update_thread.isRunning()
-            except RuntimeError:
-                running = False
-            if running:
-                if manual and self.dashboard is not None:
-                    self.dashboard.show_toast("Проверка уже идёт")
-                return
-            self._update_thread = None
-            self._update_worker = None
-
-        if manual and self.dashboard is not None:
-            self.dashboard.show_toast("Проверяем обновления…")
-
+            return
         self._update_manual = manual
         worker = UpdateCheckWorker(self.config)
         thread = QThread(self)
@@ -3427,17 +3586,10 @@ class AtlasApp(QObject):
         if info.get("commit"):
             self.config["update_commit"] = info["commit"]
             save_config(self.config)
-
-        if self.update_dialog is not None:
-            try:
-                self.update_dialog.close()
-            except RuntimeError:
-                pass
-        self.update_dialog = UpdateDialog(info)
-        self.update_dialog.show()
-        self.update_dialog.raise_()
-        self.update_dialog.activateWindow()
-
+        dialog = UpdateDialog(info)
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
 
     def _reset_update_thread(self):
         self._update_thread = None
@@ -3767,6 +3919,9 @@ def main():
         apply_style(app)
         app.setWindowIcon(make_icon())
         log_error("ATLAS startup")
+        removed = cleanup_backups()
+        if removed:
+            log_error(f"Cleaned {removed} backup files")
         log_error(f"System tray available: {QSystemTrayIcon.isSystemTrayAvailable()}")
         atlas = AtlasApp(app)
         sys.exit(app.exec())

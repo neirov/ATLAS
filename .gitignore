@@ -34,3 +34,7 @@ storage/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+*.bak
+.update_pending
+
