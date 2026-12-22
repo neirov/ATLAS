@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
 )
 
 APP_NAME = "ATLAS"
-__version__ = "1.0.6"
+__version__ = "1.0.7"
 APP_ROOT = Path(__file__).resolve().parent
 GITHUB_REPO = "neirov/ATLAS"
 APP_DIR = Path(os.getenv("APPDATA", str(Path.home()))) / "ATLAS"
@@ -3453,6 +3453,8 @@ class AtlasApp(QObject):
         else:
             log_error("System tray is unavailable; opening dashboard as fallback.")
             QTimer.singleShot(300, self.open_dashboard)
+
+        self._wait_for_previous_instance()
         self.register_hotkey()
         self._update_thread = None
         self._update_worker = None
@@ -3544,6 +3546,11 @@ class AtlasApp(QObject):
         value = self.config.get("hotkey", "ctrl+space")
         try:
             mods, key = self.parse_hotkey(value)
+            if ctypes.windll.user32.RegisterHotKey(None, 1, mods, key):
+                if getattr(self, "tray", None) is not None:
+                    self.tray.setToolTip("ATLAS · " + HotkeyCapture._format_value(value))
+                log_error(f"Hotkey registered: {value}")
+                return
             if ctypes.windll.user32.RegisterHotKey(None, 1, mods, key):
                 self.tray.setToolTip("ATLAS · " + HotkeyCapture._format_value(value))
                 log_error(f"Hotkey registered: {value}")
