@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ATLAS — Новый интерфейс</title>
+<style>
+  :root {
+    --accent: #F47B20;
+    --accent-rgb: 244, 123, 32;
+    --bg: #0B0C10;
+    --bg-outer: #050608;
+    --surface: rgba(20, 22, 29, 0.78);
+    --surface-solid: #14161D;
+    --surface-alt: rgba(29, 32, 42, 0.85);
+    --sidebar: rgba(13, 15, 20, 0.90);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #F2F4F8;
+    --muted: #98A1B3;
+    --dim: #677084;
+    --radius: 16px;
+    --btn-text: #0B0C10;
+    --shadow: 0 32px 80px rgba(0, 0, 0, 0.62);
+    --rim: rgba(255, 255, 255, 0.09);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: "Segoe UI Variable Text", "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-outer);
+    color: var(--text);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Full-bleed container for native WebView window */
+  .stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    padding: 0;
+    background: var(--bg);
+  }
+
+  /* App Window Frame */
+  .window {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+    transition: background 0.3s ease;
+  }
+
+  /* Subtle internal aurora */
+  .window::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(680px 340px at 90% -10%, rgba(var(--accent-rgb), 0.14), transparent 65%),
+      radial-gradient(480px 280px at 20% 100%, rgba(var(--accent-rgb), 0.07), transparent 65%);
+    z-index: 0;
+  }
+
+  /* Top Window Chrome */
+  .titlebar {
+    position: relative;
+    z-index: 5;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--titlebar-bg, rgba(0, 0, 0, 0.22));
+    backdrop-filter: blur(16px);
+    flex-shrink: 0;
+  }
+
+  .tb-left { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .tb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.75); }
+  .tb-center {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .tb-center:hover { border-color: rgba(var(--accent-rgb), 0.45); color: var(--text); }
+  .kbd {
+    font-family: "Consolas", ui-monospace, monospace;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+  }
+  .tb-logo {
+    width: 18px; height: 18px; display: grid; place-items: center;
+    color: var(--accent); flex-shrink: 0;
+  }
+  .tb-ver {
+    font-size: 10.5px; font-weight: 600;
+    color: var(--muted);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 8px;
+    letter-spacing: 0.02em;
+  }
+  .tb-controls { display: flex; align-items: center; gap: 2px; height: 100%; }
+  .titlebar .wc-btn {
+    width: 40px; height: 32px; border-radius: 8px;
+    font-size: 13px; color: var(--muted);
+  }
+  .titlebar .wc-btn:hover { background: var(--surface-alt); color: var(--text); }
+  .titlebar .wc-btn.close:hover { background: #E11D48; color: #fff; }
+  .titlebar button, .titlebar .tb-center { -webkit-app-region: no-drag; }
+  .wc-btn {
+    width: 28px; height: 26px; border-radius: 7px; border: none; background: transparent;
+    color: var(--muted); display: grid; place-items: center; cursor: pointer; transition: 0.15s;
+  }
+  .wc-btn:hover { background: var(--surface-alt); color: var(--text); }
+  .wc-btn.close:hover { background: #E11D48; color: #fff; }
+  .sb-toggle {
+    width: 28px; height: 26px; border-radius: 7px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); display: grid; place-items: center;
+    cursor: pointer; transition: 0.15s; margin-left: 2px;
+  }
+  .sb-toggle:hover { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+  .sb-toggle.active { color: var(--accent); background: rgba(var(--accent-rgb), 0.12); border-color: rgba(var(--accent-rgb), 0.3); }
+
+  /* Body */
+  .body {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 232px;
+    flex-shrink: 0;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    display: flex;
+    flex-direction: column;
+    padding: 18px 14px 14px;
+    gap: 6px;
+    transition: width 0.25s cubic-bezier(.22,1,.36,1), background 0.3s ease;
+  }
+  .sidebar.compact { width: 72px; padding: 18px 10px 14px; }
+  .sidebar.compact .hide-compact { display: none; }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 4px 8px 16px;
+  }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.26), rgba(var(--accent-rgb), 0.08));
+    border: 1px solid rgba(var(--accent-rgb), 0.45);
+    color: var(--accent);
+    flex-shrink: 0;
+    box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.2);
+  }
+  .brand-title { font-size: 17px; font-weight: 800; letter-spacing: 0.12em; line-height: 1; }
+  .brand-sub { font-size: 9px; font-weight: 700; letter-spacing: 0.16em; color: var(--dim); margin-top: 4px; }
+
+  .nav-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--dim);
+    padding: 8px 10px 4px;
+    text-transform: uppercase;
+  }
+
+  .nav-btn {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    text-align: left;
+  }
+  .nav-btn svg { flex-shrink: 0; opacity: 0.85; }
+  .nav-btn:hover { background: var(--surface-alt); color: var(--text); }
+  .nav-btn.active {
+    background: rgba(var(--accent-rgb), 0.14);
+    border-color: rgba(var(--accent-rgb), 0.28);
+    color: var(--text);
+  }
+  .nav-btn.active svg { color: var(--accent); opacity: 1; }
+  .nav-btn.active::before {
+    content: "";
+    position: absolute;
+    left: -14px;
+    top: 22%;
+    bottom: 22%;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+  }
+  .sidebar.compact .nav-btn { justify-content: center; padding: 11px 0; }
+  .sidebar.compact .nav-btn.active::before { left: -10px; }
+
+  .side-spacer { flex: 1; }
+
+  .side-widget {
+    padding: 12px;
+    border-radius: calc(var(--radius) * 0.75);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sw-row { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .sw-bar { height: 5px; border-radius: 99px; background: var(--border); overflow: hidden; }
+  .sw-fill { height: 100%; width: 34%; border-radius: 99px; background: var(--accent); transition: width 0.35s ease; }
+
+  .radial-launch {
+    margin-top: 8px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 11px;
+    border: 1px solid rgba(var(--accent-rgb), 0.32);
+    background: rgba(var(--accent-rgb), 0.12);
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .radial-launch:hover { background: rgba(var(--accent-rgb), 0.22); transform: translateY(-1px); }
+
+  /* Main Content */
+  .main {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 24px 28px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .main::-webkit-scrollbar { width: 7px; }
+  .main::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+  .main::-webkit-scrollbar-track { background: transparent; }
+
+  .page { display: none; flex-direction: column; gap: 18px; animation: fadeIn 0.22s ease; }
+  .page.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .page-title { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .page-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(var(--accent-rgb), 0.14);
+    border: 1px solid rgba(var(--accent-rgb), 0.30);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* Glass Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    backdrop-filter: blur(16px);
+    box-shadow: inset 0 1px 0 var(--rim);
+    transition: border-color 0.2s ease, background 0.3s ease;
+  }
+
+  /* Hero Bento */
+  .hero {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 14px;
+  }
+  .hero-main {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    background:
+      radial-gradient(420px 220px at 95% 0%, rgba(var(--accent-rgb), 0.22), transparent 65%),
+      var(--surface);
+  }
+  .hero-kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.16em; color: var(--dim); text-transform: uppercase; }
+  .hero-value { font-size: 42px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); line-height: 1.05; }
+  .hero-value span { color: var(--accent); font-size: 20px; margin-left: 6px; font-weight: 700; }
+  .hero-meta { display: flex; gap: 22px; flex-wrap: wrap; }
+  .stat { display: flex; flex-direction: column; gap: 2px; }
+  .stat-l { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: var(--dim); }
+  .stat-v { font-size: 15px; font-weight: 700; }
+
+  .hero-side {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .kv { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .kv:last-child { border-bottom: none; }
+  .kv span { color: var(--muted); }
+  .kv strong { font-weight: 700; color: var(--text); }
+
+  /* Quick Access Grid */
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .q-card {
+    position: relative;
+    padding: 18px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 var(--rim);
+    cursor: pointer;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    transition: transform 0.2s cubic-bezier(.22,1,.36,1), border-color 0.2s ease, background 0.2s ease;
+  }
+  .q-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(220px 140px at var(--mx, 20%) var(--my, 20%), rgba(var(--accent-rgb), 0.18), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.22s ease;
+    pointer-events: none;
+  }
+  .q-card:hover { transform: translateY(-3px); border-color: rgba(var(--accent-rgb), 0.45); }
+  .q-card:hover::after { opacity: 1; }
+  .q-top { display: flex; justify-content: space-between; align-items: center; }
+  .q-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    display: grid; place-items: center;
+    background: rgba(var(--accent-rgb), 0.14);
+    border: 1px solid rgba(var(--accent-rgb), 0.28);
+    color: var(--accent);
+  }
+  .badge {
+    font-size: 9px; font-weight: 800; letter-spacing: 0.08em;
+    padding: 3px 8px; border-radius: 99px;
+    background: rgba(52, 211, 153, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.30);
+    color: #34D399;
+  }
+  .q-title { font-size: 15px; font-weight: 700; }
+  .q-sub { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+
+  /* Buttons */
+  .btn {
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-alt);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.16s ease;
+  }
+  .btn:hover { border-color: rgba(var(--accent-rgb), 0.5); background: rgba(var(--accent-rgb), 0.10); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--btn-text);
+    font-weight: 700;
+  }
+  .btn-primary:hover { filter: brightness(1.08); background: var(--accent); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn-ghost:hover { background: var(--surface-alt); color: var(--text); border-color: transparent; }
+
+  /* Inputs */
+  .input, .textarea, .select {
+    width: 100%;
+    padding: 10px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: rgba(0, 0, 0, 0.22);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .input:focus, .textarea:focus, .select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
+  }
+  .textarea { resize: none; min-height: 210px; line-height: 1.55; }
+
+  /* Theme Presets Grid (16 presets!) */
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 11px;
+  }
+  .p-card {
+    padding: 10px;
+    border-radius: 13px;
+    background: var(--surface-alt);
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: all 0.18s ease;
+  }
+  .p-card:hover { transform: translateY(-2px); border-color: rgba(var(--accent-rgb), 0.45); }
+  .p-card.active {
+    border-color: var(--accent);
+    background: rgba(var(--accent-rgb), 0.12);
+    box-shadow: 0 8px 24px rgba(var(--accent-rgb), 0.18);
+  }
+  .p-wire {
+    height: 48px;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .pw-side { width: 22px; padding: 6px 4px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid rgba(255,255,255,0.06); }
+  .pw-dot { height: 5px; border-radius: 2px; }
+  .pw-line { height: 3px; border-radius: 2px; opacity: 0.5; }
+  .pw-body { flex: 1; padding: 6px; display: flex; flex-direction: column; gap: 5px; }
+  .pw-hero { height: 12px; border-radius: 4px; }
+  .pw-row { flex: 1; display: flex; gap: 4px; }
+  .pw-box { flex: 1; border-radius: 4px; }
+  .pw-btn { width: 24px; border-radius: 4px; }
+  .p-meta { display: flex; align-items: center; justify-content: space-between; }
+  .p-name { font-size: 12.5px; font-weight: 700; }
+  .p-sub { font-size: 10.5px; color: var(--dim); }
+  .p-check { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); opacity: 0; }
+  .p-card.active .p-check { opacity: 1; box-shadow: 0 0 8px var(--accent); }
+
+  /* Settings Controls */
+  .controls-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .ctrl-box {
+    padding: 12px 14px;
+    border-radius: calc(var(--radius) * 0.75);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ctrl-top { display: flex; justify-content: space-between; align-items: center; }
+  .ctrl-top strong { color: var(--text); }
+  input[type="color"] {
+    width: 34px; height: 24px; border: 1px solid var(--border-strong);
+    border-radius: 6px; background: transparent; cursor: pointer; padding: 0;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+  /* Converter */
+  .dropzone {
+    padding: 36px 20px;
+    border-radius: 16px;
+    border: 1.5px dashed rgba(var(--accent-rgb), 0.45);
+    background: rgba(var(--accent-rgb), 0.05);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .dropzone:hover { background: rgba(var(--accent-rgb), 0.11); border-color: var(--accent); }
+  .fmt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 7px 14px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-alt);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .chip.active, .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(var(--accent-rgb), 0.14);
+  }
+  .progress { height: 7px; border-radius: 99px; background: var(--surface-alt); overflow: hidden; display: none; }
+  .progress.show { display: block; }
+  .progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.12s linear; border-radius: 99px; }
+
+  /* Notes */
+  .notes-layout { display: grid; grid-template-columns: 270px 1fr; gap: 14px; min-height: 400px; }
+  .note-item {
+    padding: 11px 12px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    background: var(--surface-alt);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: 0.15s;
+    margin-bottom: 6px;
+  }
+  .note-item:hover { border-color: var(--border-strong); }
+  .note-item.active { border-color: rgba(var(--accent-rgb), 0.45); background: rgba(var(--accent-rgb), 0.12); }
+  .note-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note-meta { font-size: 11px; color: var(--dim); }
+
+  /* Toggle Switch */
+  .switch {
+    position: relative; width: 42px; height: 24px; border-radius: 99px;
+    background: var(--border-strong); cursor: pointer; transition: 0.2s;
+    border: none; flex-shrink: 0;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: #fff; transition: 0.2s cubic-bezier(.22,1,.36,1);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .switch.on { background: var(--accent); }
+  .switch.on::after { transform: translateX(18px); }
+
+  /* Storage */
+  .file-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: calc(var(--radius) * 0.68);
+    background: var(--surface-alt); border: 1px solid var(--border);
+    transition: 0.15s;
+  }
+  .file-row:hover { border-color: rgba(var(--accent-rgb), 0.4); }
+  .file-ext {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: grid; place-items: center;
+    background: rgba(var(--accent-rgb), 0.14); color: var(--accent);
+    font-size: 10px; font-weight: 800; flex-shrink: 0;
+  }
+  .file-info { flex: 1; min-width: 0; }
+  .file-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-meta { font-size: 11px; color: var(--dim); margin-top: 2px; }
+
+  /* Radial Menu Overlay */
+  .radial-overlay {
+    position: fixed; inset: 0; z-index: 50;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(8px);
+    animation: fadeIn 0.16s ease;
+  }
+  .radial-overlay.show { display: flex; }
+  .radial {
+    position: relative;
+    width: 340px; height: 340px;
+    display: grid; place-items: center;
+    filter: drop-shadow(0 24px 55px rgba(0,0,0,0.55));
+  }
+  .radial-svg { width: 340px; height: 340px; overflow: visible; }
+  .radial-sector {
+    cursor: pointer;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .radial-sector path.slice {
+    fill: var(--surface-solid);
+    fill-opacity: 0.94;
+    stroke: rgba(var(--accent-rgb), 0.42);
+    stroke-width: 1.25;
+    transition: fill 0.16s ease, stroke 0.16s ease, stroke-width 0.16s ease;
+  }
+  .radial-sector:hover path.slice {
+    fill: rgba(var(--accent-rgb), 0.24);
+    stroke: var(--accent);
+    stroke-width: 1.8;
+  }
+  .radial-sector text.s-icon {
+    fill: var(--text);
+    font-size: 22px;
+    font-family: "Segoe UI Symbol", "Segoe UI", sans-serif;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+  .radial-sector text.s-label {
+    fill: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-anchor: middle;
+    pointer-events: none;
+    transition: fill 0.16s ease;
+  }
+  .radial-sector:hover text.s-label { fill: var(--accent); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(18px);
+    padding: 10px 18px; border-radius: 12px;
+    background: var(--surface-solid);
+    border: 1px solid rgba(var(--accent-rgb), 0.45);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: all 0.24s cubic-bezier(.22,1,.36,1);
+    z-index: 80;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; }
+    .bento-grid, .preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .controls-row, .notes-layout, .cfg-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* Inline Error Console */
+  .console-wrap {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .console-wrap.open { display: flex; }
+  .console-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .console-meta { font-size: 11px; color: var(--dim); font-family: "Consolas", ui-monospace, monospace; }
+  .console-log {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: calc(var(--radius) * 0.65);
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid var(--border);
+    color: #E4E4E7;
+    font-family: "Consolas", "Cascadia Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    line-height: 1.5;
+    max-height: 260px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+  }
+  .console-log .log-err { color: #F87171; }
+  .console-log .log-ok { color: #4ADE80; }
+  .console-log .log-dim { color: #71717A; }
+
+  /* Sidebar Telegram Profile / Sign-in */
+  .tg-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: calc(var(--radius) * 0.7);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+    text-align: left;
+  }
+  .tg-profile:hover { border-color: rgba(var(--accent-rgb), 0.45); background: var(--surface-alt); }
+  .tg-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: rgba(var(--accent-rgb), 0.16);
+    border: 1px solid rgba(var(--accent-rgb), 0.38);
+    color: var(--accent);
+    display: grid; place-items: center;
+    font-size: 13px; font-weight: 700; flex-shrink: 0;
+  }
+  .tg-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+  .tg-name { font-size: 12.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tg-sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tg-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; flex-shrink: 0; box-shadow: 0 0 8px rgba(74, 222, 128, 0.55); }
+  .tg-login-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 10px 12px;
+    border-radius: calc(var(--radius) * 0.7);
+    border: 1px solid rgba(var(--accent-rgb), 0.38);
+    background: rgba(var(--accent-rgb), 0.12);
+    color: var(--text);
+    font-size: 12.5px; font-weight: 600; cursor: pointer; transition: 0.2s;
+  }
+  .tg-login-btn:hover { background: rgba(var(--accent-rgb), 0.22); border-color: var(--accent); }
+  .sidebar.compact .tg-profile { justify-content: center; padding: 8px; }
+  .sidebar.compact .tg-login-btn { padding: 10px 0; }
+
+  /* Telegram Auth Modal */
+  .tg-modal-bg {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(0, 0, 0, 0.62);
+    backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .tg-modal-bg.open { display: flex; }
+  .tg-modal {
+    width: 100%; max-width: 380px;
+    background: var(--surface-solid, #14161D);
+    border: 1px solid var(--border-strong);
+    border-radius: calc(var(--radius) + 2px);
+    padding: 22px;
+    display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+  }
+  .tg-code-box {
+    font-family: "Consolas", "Cascadia Mono", ui-monospace, monospace;
+    font-size: 22px; font-weight: 700; letter-spacing: 0.18em;
+    text-align: center; padding: 14px;
+    border-radius: calc(var(--radius) * 0.7);
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px dashed rgba(var(--accent-rgb), 0.45);
+    color: var(--accent);
+    user-select: all;
+  }
+
+  .due-input {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    border-radius: calc(var(--radius) * 0.55);
+    padding: 7px 10px;
+    font-size: 12.5px;
+    font-family: inherit;
+    outline: none;
+    color-scheme: dark;
+  }
+  .due-input:focus { border-color: var(--accent); }
+  .due-row {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .due-row.open { display: flex; }
+
+  .hero { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .cfg-panel { display: flex; flex-direction: column; gap: 16px; padding: 22px; }
+  .cfg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .cfg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .cfg-item {
+    padding: 13px 15px;
+    border-radius: calc(var(--radius) * 0.68);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .cfg-l { font-size: 10.5px; font-weight: 600; color: var(--dim); letter-spacing: 0.06em; text-transform: uppercase; }
+  .cfg-v { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cfg-s { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="window">
+    <!-- Custom Frameless Titlebar -->
+    <div class="titlebar pywebview-drag-region" ondblclick="if(!event.target.closest('button,.tb-center')) winToggleMax()">
+      <div class="tb-left">
+        <span class="tb-logo" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 22 12 12 22 2 12 12 2"></polygon>
+            <polygon points="12 7 17 12 12 17 7 12 12 7"></polygon>
+          </svg>
+        </span>
+        <span style="color:var(--text);font-weight:700;letter-spacing:0.03em">ATLAS</span>
+        <span class="tb-ver" id="tb-ver">1.0.9</span>
+        <button class="sb-toggle" id="btn-sidebar-toggle" title="Свернуть сайдбар" onclick="toggleCompact()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="tb-center" onclick="toggleRadial(true)">
+        <span>Быстрый доступ</span>
+        <span class="kbd">Ctrl</span>+<span class="kbd">Space</span>
+      </div>
+      <div class="tb-controls">
+        <button class="wc-btn" title="Свернуть" onclick="winMinimize()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+        <button class="wc-btn" id="btn-win-max" title="Развернуть" onclick="winToggleMax()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>
+        </button>
+        <button class="wc-btn close" title="Закрыть" onclick="winClose()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="body">
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <div class="brand-mark">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 22 12 12 22 2 12 12 2"></polygon>
+              <polygon points="12 7 17 12 12 17 7 12 12 7"></polygon>
+            </svg>
+          </div>
+          <div class="hide-compact">
+            <div class="brand-title">ATLAS</div>
+            <div class="brand-sub">WORKSPACE</div>
+          </div>
+        </div>
+
+        <div class="nav-label hide-compact">Разделы</div>
+        <button class="nav-btn active" data-page="overview" onclick="go('overview')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>
+          <span class="hide-compact">Обзор</span>
+        </button>
+        <button class="nav-btn" data-page="converter" onclick="go('converter')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-3.5-3.5"/><path d="M20 16H5l3.5 3.5"/></svg>
+          <span class="hide-compact">Конвертации</span>
+        </button>
+        <button class="nav-btn" data-page="notes" onclick="go('notes')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          <span class="hide-compact">Заметки</span>
+        </button>
+        <button class="nav-btn" data-page="storage" onclick="go('storage')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 21 7.5 12 12 3 7.5 12 3"/><polyline points="3 12 12 16.5 21 12"/><polyline points="3 16.5 12 21 21 16.5"/></svg>
+          <span class="hide-compact">Хранилище</span>
+        </button>
+        <button class="nav-btn" data-page="settings" onclick="go('settings')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="14" cy="6" r="2.2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="9" cy="12" r="2.2" fill="currentColor"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="15" cy="18" r="2.2" fill="currentColor"/></svg>
+          <span class="hide-compact">Темы и настройки</span>
+        </button>
+
+        <div class="side-spacer"></div>
+
+        <div class="side-widget hide-compact">
+          <div class="sw-row"><span>Полка ATLAS</span><strong id="sw-size">42.8 МБ</strong></div>
+          <div class="sw-bar"><div class="sw-fill" id="sw-fill"></div></div>
+          <div class="sw-row" style="font-size:10px;color:var(--dim)"><span>4 файла</span><span>лимит 500 МБ</span></div>
+        </div>
+
+        <div id="tg-profile-slot">
+          <button class="tg-login-btn" onclick="openTelegramAuth()" title="Войти через Telegram">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            <span class="hide-compact">Войти</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Content -->
+      <main class="main">
+        <!-- OVERVIEW -->
+        <section class="page active" id="page-overview">
+          <div class="page-head">
+            <div>
+              <div class="page-title">Добро пожаловать в ATLAS</div>
+              <div class="page-sub">Быстрый рабочий центр с темами, конвертером, заметками и полкой файлов</div>
+            </div>
+            <div class="pill">● Система активна</div>
+          </div>
+
+          <div class="hero">
+            <div class="card hero-main">
+              <div>
+                <div class="hero-kicker">Хранилище ATLAS</div>
+                <div class="hero-value" id="hero-size">42.8<span>МБ</span></div>
+              </div>
+              <div class="hero-meta">
+                <div class="stat"><span class="stat-l">ФАЙЛОВ</span><span class="stat-v" id="stat-files">4</span></div>
+                <div class="stat"><span class="stat-l">ЗАМЕТОК</span><span class="stat-v" id="stat-notes">3</span></div>
+                <div class="stat"><span class="stat-l">АКТИВНАЯ ТЕМА</span><span class="stat-v" id="stat-theme">Янтарная</span></div>
+                <div class="stat"><span class="stat-l">ГОРЯЧАЯ КЛАВИША</span><span class="stat-v">Ctrl + Space</span></div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="bento-grid">
+            <div class="q-card" onclick="go('converter')">
+              <div class="q-top">
+                <div class="q-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-3.5-3.5"/><path d="M20 16H5l3.5 3.5"/></svg></div>
+                <span class="badge">ГОТОВО</span>
+              </div>
+              <div>
+                <div class="q-title">Конвертации</div>
+                <div class="q-sub"><span>Фото · Медиа · Текст</span><span>↗</span></div>
+              </div>
+            </div>
+            <div class="q-card" onclick="go('notes')">
+              <div class="q-top">
+                <div class="q-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div>
+                <span class="badge">3 ЗАМЕТКИ</span>
+              </div>
+              <div>
+                <div class="q-title">Заметки</div>
+                <div class="q-sub"><span>Напоминания в TG</span><span>↗</span></div>
+              </div>
+            </div>
+            <div class="q-card" onclick="go('storage')">
+              <div class="q-top">
+                <div class="q-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 21 7.5 12 12 3 7.5 12 3"/><polyline points="3 12 12 16.5 21 12"/><polyline points="3 16.5 12 21 21 16.5"/></svg></div>
+                <span class="badge">4 ФАЙЛА</span>
+              </div>
+              <div>
+                <div class="q-title">Хранилище</div>
+                <div class="q-sub"><span>Временная полка</span><span>↗</span></div>
+              </div>
+            </div>
+            <div class="q-card" onclick="go('settings')">
+              <div class="q-top">
+                <div class="q-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></div>
+                <span class="badge">17 ТЕМ</span>
+              </div>
+              <div>
+                <div class="q-title">Темы и настройки</div>
+                <div class="q-sub"><span>Палитры и бинды</span><span>↗</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card cfg-panel">
+            <div class="cfg-head">
+              <div>
+                <div class="hero-kicker" style="margin-bottom:4px">Конфигурация</div>
+                <div style="font-size:16px;font-weight:700">Сводка окружения и параметров ATLAS</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-ghost" onclick="go('settings')">Темы и масштаб</button>
+                <button class="btn btn-primary" onclick="toggleRadial(true)">Открыть меню</button>
+              </div>
+            </div>
+            <div class="cfg-grid">
+              <div class="cfg-item">
+                <span class="cfg-l">Версия приложения</span>
+                <span class="cfg-v" id="cfg-version">ATLAS 1.0.9</span>
+                <span class="cfg-s">Обновления · GitHub</span>
+              </div>
+              <div class="cfg-item">
+                <span class="cfg-l">Аккаунт Telegram</span>
+                <span class="cfg-v" id="cfg-tg">Не привязан</span>
+                <span class="cfg-s">Бот · @allcloudy_bot</span>
+              </div>
+              <div class="cfg-item">
+                <span class="cfg-l">Конвертер медиа</span>
+                <span class="cfg-v" id="cfg-ffmpeg">Проверка...</span>
+                <span class="cfg-s">Обработка видео и аудио</span>
+              </div>
+              <div class="cfg-item">
+                <span class="cfg-l">Горячая клавиша</span>
+                <span class="cfg-v" id="cfg-hotkey">Ctrl + Space</span>
+                <span class="cfg-s">Вызов кругового меню</span>
+              </div>
+              <div class="cfg-item">
+                <span class="cfg-l">Оформление</span>
+                <span class="cfg-v" id="cfg-theme">Янтарная</span>
+                <span class="cfg-s" id="cfg-radius">Скругление · 16 px</span>
+              </div>
+              <div class="cfg-item">
+                <span class="cfg-l">Масштаб интерфейса</span>
+                <span class="cfg-v" id="cfg-scale">100%</span>
+                <span class="cfg-s">Настраивается в параметрах</span>
+              </div>
+              <div class="cfg-item">
+                <span class="cfg-l">Заметки</span>
+                <span class="cfg-v" id="cfg-notes">0 заметок</span>
+                <span class="cfg-s" id="cfg-reminders">Активных напоминаний: 0</span>
+              </div>
+              <div class="cfg-item">
+                <span class="cfg-l">Полка файлов</span>
+                <span class="cfg-v" id="cfg-storage">0 файлов</span>
+                <span class="cfg-s" id="cfg-storage-size">0 Б · лимит 500 МБ</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CONVERTER -->
+        <section class="page" id="page-converter">
+          <div class="page-head">
+            <div>
+              <div class="page-title">Конвертации</div>
+              <div class="page-sub">Изображения, видео, аудио, архивы и текстовые форматы</div>
+            </div>
+            <div class="pill">ffmpeg подключён</div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:16px">
+            <div class="dropzone" onclick="pickMockFile()">
+              <div style="font-size:32px;color:var(--accent);font-weight:300">＋</div>
+              <div style="font-size:15px;font-weight:700" id="conv-file">Перетащите файл или нажмите для выбора</div>
+              <div style="font-size:12px;color:var(--muted)">PNG, JPG, WEBP, MP4, MKV, MP3, WAV, ZIP, 7Z, JSON, CSV</div>
+            </div>
+            <div>
+              <div class="hero-kicker" style="margin-bottom:8px">Целевой формат</div>
+              <div class="fmt-chips" id="fmt-chips">
+                <span class="chip active">WEBP</span>
+                <span class="chip">PNG</span>
+                <span class="chip">JPG</span>
+                <span class="chip">GIF</span>
+                <span class="chip">MP3</span>
+                <span class="chip">MP4</span>
+                <span class="chip">ZIP</span>
+                <span class="chip">JSON</span>
+              </div>
+            </div>
+            <div class="progress" id="conv-progress"><div class="progress-bar" id="conv-bar"></div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;color:var(--muted)">Файл сохранится рядом с исходным с префиксом <b>atlas_</b></span>
+              <button class="btn btn-primary" onclick="runConvert()">Преобразовать →</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- NOTES -->
+        <section class="page" id="page-notes">
+          <div class="page-head">
+            <div>
+              <div class="page-title">Заметки</div>
+              <div class="page-sub">Личные заметки и напоминания в Telegram</div>
+            </div>
+            <div class="pill">@allcloudy_bot</div>
+          </div>
+          <div class="notes-layout">
+            <div class="card" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+              <button class="btn" style="justify-content:center" onclick="newNote()">＋ Новая заметка</button>
+              <div id="notes-list" style="margin-top:4px;overflow-y:auto;flex:1"></div>
+            </div>
+            <div class="card" style="display:flex;flex-direction:column;gap:12px">
+              <textarea class="textarea" id="note-text" placeholder="Текст заметки…"></textarea>
+              <div style="padding:10px 12px;border-radius:calc(var(--radius) * 0.68);background:var(--surface-alt);border:1px solid var(--border)">
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                  <div>
+                    <div style="font-size:13px;font-weight:700">Напомнить в Telegram</div>
+                    <div style="font-size:11px;color:var(--dim)" id="note-tg-hint">Бот пришлёт сообщение в указанное время</div>
+                  </div>
+                  <button class="switch" id="note-tg" onclick="toggleNoteTg()"></button>
+                </div>
+                <div class="due-row" id="note-due-row">
+                  <span style="font-size:12px;color:var(--muted)">Когда отправить:</span>
+                  <input type="datetime-local" class="due-input" id="note-due" />
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between">
+                <button class="btn btn-ghost" onclick="deleteNote()">Удалить</button>
+                <button class="btn btn-primary" onclick="saveNote()">Сохранить заметку</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- STORAGE -->
+        <section class="page" id="page-storage">
+          <div class="page-head">
+            <div>
+              <div class="page-title">Хранилище</div>
+              <div class="page-sub">Временная полка для файлов и рабочих материалов</div>
+            </div>
+            <input type="file" id="storage-file-input" multiple style="display:none" onchange="uploadSelectedFiles(this)" /><button class="btn btn-primary" onclick="addMockStorage()">＋ Добавить файл</button>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:10px" id="storage-list"></div>
+        </section>
+
+        <!-- SETTINGS & 16 THEME PRESETS -->
+        <section class="page" id="page-settings">
+          <div class="page-head">
+            <div>
+              <div class="page-title">Темы и настройки</div>
+              <div class="page-sub">17 гармоничных пресетов + ручная настройка каждого элемента</div>
+            </div>
+            <div class="pill" id="active-theme-pill">Янтарная</div>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="font-size:15px;font-weight:700">Пресеты тем</div>
+              <span style="font-size:12px;color:var(--muted)">Нажмите, чтобы примерить мгновенно</span>
+            </div>
+            <div class="preset-grid" id="preset-grid"></div>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;gap:14px">
+            <div style="font-size:15px;font-weight:700">Тонкая настройка</div>
+            <div class="controls-row">
+              <div class="ctrl-box">
+                <div class="ctrl-top"><span>Акцентный цвет</span><input type="color" id="pick-accent" value="#F47B20"></div>
+                <span style="font-size:11px;color:var(--dim)">Кнопки, иконки, подсветка</span>
+              </div>
+              <div class="ctrl-box">
+                <div class="ctrl-top"><span>Скругление углов</span><strong id="rad-val">16 px</strong></div>
+                <input type="range" id="pick-radius" min="0" max="26" value="16" />
+              </div>
+              <div class="ctrl-box">
+                <div class="ctrl-top"><span>Масштаб интерфейса</span><strong id="scale-val">100%</strong></div>
+                <input type="range" id="pick-scale" min="80" max="130" step="5" value="100" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+            <div>
+              <div style="font-size:15px;font-weight:700" id="upd-title">Версия ATLAS 1.0.9</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px" id="upd-status">Проверка новых релизов на GitHub</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <a class="btn btn-ghost" id="upd-link" href="#" target="_blank" style="display:none;text-decoration:none">Открыть релиз</a>
+              <button class="btn btn-primary" id="btn-check-update" onclick="checkUpdatesUI()">Проверить обновления</button>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;gap:0">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+              <div>
+                <div style="font-size:15px;font-weight:700">Консоль</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px" id="console-summary">Логи ошибок интерфейса и atlas.log прямо внутри окна</div>
+              </div>
+              <button class="btn btn-ghost" id="btn-toggle-console" onclick="toggleConsole()">Консоль</button>
+            </div>
+            <div class="console-wrap" id="console-wrap">
+              <div class="console-toolbar">
+                <span class="console-meta" id="console-meta">Готово</span>
+                <div style="display:flex;gap:6px">
+                  <button class="btn btn-ghost" style="padding:5px 10px;font-size:11.5px" onclick="refreshConsoleLogs()">Обновить</button>
+                  <button class="btn btn-ghost" style="padding:5px 10px;font-size:11.5px" onclick="copyConsoleLogs()">Копировать</button>
+                  <button class="btn btn-ghost" style="padding:5px 10px;font-size:11.5px" onclick="clearConsoleLogs()">Очистить</button>
+                </div>
+              </div>
+              <div class="console-log" id="console-log"><span class="log-dim">Ошибок пока нет.</span></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- Radial Menu Overlay (exact pie-sector format matching native PySide6 RadialMenu) -->
+<div class="radial-overlay" id="radial" onclick="toggleRadial(false)">
+  <div class="radial" onclick="event.stopPropagation()">
+    <svg class="radial-svg" id="radial-svg" viewBox="0 0 340 340"></svg>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="toast-dot"></span><span id="toast-msg"></span></div>
+
+<script>
+const PRESETS = [
+  { id:"ember",    name:"Янтарная",  sub:"Тёплый графит",    accent:"#F47B20", bg:"#0B0C10", outer:"#050608", surface:"#14161D", alt:"#1D202A", side:"#0D0F14", text:"#F2F4F8", muted:"#98A1B3", dim:"#677084", light:false },
+  { id:"sapphire", name:"Синяя",     sub:"Глубокий сапфир",  accent:"#4F8CFF", bg:"#080D17", outer:"#04070D", surface:"#0F1726", alt:"#162238", side:"#0A101C", text:"#EDF3FF", muted:"#93A8C8", dim:"#637899", light:false },
+  { id:"arctic",   name:"Голубая",   sub:"Чистый лёд",       accent:"#38BDF8", bg:"#071015", outer:"#03090C", surface:"#0D1A22", alt:"#132631", side:"#091319", text:"#EAF7FD", muted:"#8CB3C4", dim:"#5B8192", light:false },
+  { id:"sakura",   name:"Розовая",   sub:"Мягкая сакура",    accent:"#F472B6", bg:"#100B11", outer:"#080509", surface:"#19121B", alt:"#241A28", side:"#130D15", text:"#FAF0F6", muted:"#B899AD", dim:"#876A7D", light:false },
+  { id:"emerald",  name:"Изумруд",   sub:"Свежая мята",      accent:"#34D399", bg:"#08100E", outer:"#040907", surface:"#0F1A17", alt:"#162622", side:"#0A1411", text:"#ECFBF5", muted:"#8FB3A5", dim:"#5F8074", light:false },
+  { id:"violet",   name:"Лаванда",   sub:"Вечерний неон",    accent:"#A78BFA", bg:"#0C0A14", outer:"#06050B", surface:"#151221", alt:"#201B32", side:"#0F0C1A", text:"#F2EFFB", muted:"#A399C2", dim:"#746B91", light:false },
+  { id:"obsidian", name:"Золото",    sub:"OLED-графит",      accent:"#E5B85C", bg:"#050506", outer:"#020203", surface:"#0E0E10", alt:"#18181C", side:"#09090B", text:"#F5F3EE", muted:"#A39E93", dim:"#736F66", light:false },
+  { id:"crimson",  name:"Рубин",     sub:"Тёплый кармин",    accent:"#FB7185", bg:"#12090C", outer:"#090406", surface:"#1B1014", alt:"#27171D", side:"#140B0E", text:"#FDF1F3", muted:"#BC96A0", dim:"#8B6670", light:false },
+  { id:"sunset",   name:"Закат",     sub:"Коралл и слива",   accent:"#FB923C", bg:"#110B14", outer:"#08050A", surface:"#1B121E", alt:"#281A2C", side:"#140D17", text:"#FDF2EE", muted:"#BC9FA9", dim:"#8A6D77", light:false },
+  { id:"ocean",    name:"Океан",     sub:"Бирюзовый бриз",   accent:"#2DD4BF", bg:"#071213", outer:"#030A0A", surface:"#0E1D1F", alt:"#152B2E", side:"#091517", text:"#E9FBF9", muted:"#88B6B2", dim:"#5A8480", light:false },
+  { id:"nord",     name:"Норд",      sub:"Северный туман",   accent:"#88C0D0", bg:"#1E222A", outer:"#15181E", surface:"#262B35", alt:"#2E3440", side:"#1B1F26", text:"#ECEFF4", muted:"#AEB6C4", dim:"#7E8799", light:false },
+  { id:"matcha",   name:"Матча",     sub:"Оливковый дзен",   accent:"#A3E635", bg:"#0E110A", outer:"#070905", surface:"#161B11", alt:"#202718", side:"#11150C", text:"#F3F8EB", muted:"#A2AE92", dim:"#737F64", light:false },
+  { id:"mono",     name:"Моно",      sub:"Строгий графит",   accent:"#E4E4E7", bg:"#09090B", outer:"#040405", surface:"#121215", alt:"#1B1B1F", side:"#0C0C0E", text:"#FAFAFA", muted:"#A1A1AA", dim:"#71717A", light:false },
+  { id:"daylight", name:"Светлая",   sub:"Дневной чистый",   accent:"#2563EB", bg:"#F3F5F9", outer:"#E2E7F0", surface:"#FFFFFF", alt:"#EAEEF5", side:"#E7ECF4", text:"#0F172A", muted:"#475569", dim:"#64748B", light:true },
+  { id:"cream",    name:"Бумага",    sub:"Тёплый светлый",   accent:"#C2410C", bg:"#F7F3EC", outer:"#E8E1D5", surface:"#FFFDF9", alt:"#EFE8DC", side:"#EFE9DE", text:"#271F17", muted:"#665748", dim:"#8C7B6A", light:true },
+  { id:"mint",     name:"Мята",      sub:"Лёгкий пастель",   accent:"#059669", bg:"#F0F9F6", outer:"#DCF0E9", surface:"#FFFFFF", alt:"#E2F3EC", side:"#E5F4EE", text:"#0F2922", muted:"#3D6B5E", dim:"#648F83", light:true },
+  { id:"oled",      name:"OLED",        sub:"Чисто чёрный",      accent:"#D4D4D8", bg:"#000000", outer:"#000000", surface:"#040404", alt:"#0D0D0D", side:"#000000", text:"#F4F4F5", muted:"#8F8F96", dim:"#52525B", light:false },
+];
+
+let currentTheme = PRESETS[0];
+var notes = [
+  { id:1, title:"Обновить иконки в ATLAS", text:"Заменить старые символы на векторные и добавить пресеты тем.", tg:true },
+  { id:2, title:"Позвонить дизайнеру", text:"Обсудить светлую тему и отступы в карточках.", tg:false },
+  { id:3, title:"Собрать релиз v2.0", text:"Проверить работу автообновления и ffmpeg на чистой Windows.", tg:true },
+];
+let activeNoteId = 1;
+var files = [
+  { name:"atlas_preview.webp", ext:"WEBP", size:"4.2 МБ", date:"22.12 · 17:40" },
+  { name:"backup_config.zip", ext:"ZIP", size:"1.1 МБ", date:"22.12 · 14:12" },
+  { name:"demo_capture.mp4", ext:"MP4", size:"36.9 МБ", date:"21.12 · 22:05" },
+  { name:"notes_export.json", ext:"JSON", size:"0.6 МБ", date:"21.12 · 18:30" },
+];
+
+function hexToRgb(hex){
+  const h = hex.replace('#','');
+  return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+}
+function contrastFor(hex){
+  const [r,g,b] = hexToRgb(hex);
+  return (0.2126*r + 0.7152*g + 0.0722*b) > 155 ? "#0B0C10" : "#FFFFFF";
+}
+
+function applyTheme(p){
+  currentTheme = p;
+  const r = document.documentElement.style;
+  const [ar,ag,ab] = hexToRgb(p.accent);
+  r.setProperty('--accent', p.accent);
+  r.setProperty('--accent-rgb', `${ar}, ${ag}, ${ab}`);
+  r.setProperty('--bg', p.bg);
+  r.setProperty('--bg-outer', p.outer);
+  r.setProperty('--surface', p.light ? 'rgba(255,255,255,0.88)' : p.surface + 'CC');
+  r.setProperty('--surface-solid', p.surface);
+  r.setProperty('--surface-alt', p.alt);
+  r.setProperty('--sidebar', p.light ? p.side : p.side + 'EB');
+  r.setProperty('--border', p.light ? 'rgba(15,23,42,0.09)' : 'rgba(255,255,255,0.08)');
+  r.setProperty('--border-strong', p.light ? 'rgba(15,23,42,0.16)' : 'rgba(255,255,255,0.14)');
+  r.setProperty('--rim', p.light ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.09)');
+  r.setProperty('--text', p.text);
+  r.setProperty('--muted', p.muted);
+  r.setProperty('--dim', p.dim);
+  r.setProperty('--btn-text', contrastFor(p.accent));
+  r.setProperty('--shadow', p.light ? '0 24px 60px rgba(15,23,42,0.14)' : '0 32px 80px rgba(0,0,0,0.62)');
+  r.setProperty('--titlebar-bg', p.light ? 'rgba(255,255,255,0.72)' : 'rgba(0,0,0,0.22)');
+  document.documentElement.style.colorScheme = p.light ? 'light' : 'dark';
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.set_chrome) {
+    try { window.pywebview.api.set_chrome(Boolean(p.light)); } catch (e) {}
+  }
+
+  document.getElementById('active-theme-pill').textContent = p.name;
+  document.getElementById('stat-theme').textContent = p.name;
+  if (typeof updateConfigPanel === 'function') updateConfigPanel();
+  document.getElementById('pick-accent').value = p.accent;
+  document.querySelectorAll('.p-card').forEach(el => el.classList.toggle('active', el.dataset.id === p.id));
+}
+
+function renderPresets(){
+  const grid = document.getElementById('preset-grid');
+  grid.innerHTML = PRESETS.map(p => `
+    <div class="p-card ${p.id === currentTheme.id ? 'active' : ''}" data-id="${p.id}" onclick="selectPreset('${p.id}')">
+      <div class="p-wire" style="background:${p.bg}">
+        <div class="pw-side" style="background:${p.side}">
+          <div class="pw-dot" style="background:${p.accent}"></div>
+          <div class="pw-line" style="background:${p.muted}"></div>
+          <div class="pw-line" style="background:${p.dim}"></div>
+        </div>
+        <div class="pw-body">
+          <div class="pw-hero" style="background:${p.surface}"></div>
+          <div class="pw-row">
+            <div class="pw-box" style="background:${p.alt}"></div>
+            <div class="pw-btn" style="background:${p.accent}"></div>
+          </div>
+        </div>
+      </div>
+      <div class="p-meta">
+        <div>
+          <div class="p-name">${p.name}</div>
+          <div class="p-sub">${p.sub}</div>
+        </div>
+        <span class="p-check"></span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectPreset(id){
+  const p = PRESETS.find(x => x.id === id);
+  if (!p) return;
+  applyTheme(p);
+  toast(`Тема «${p.name}» применена`);
+}
+
+function go(page){
+  document.querySelectorAll('.page').forEach(el => el.classList.toggle('active', el.id === 'page-' + page));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.toggle('active', el.dataset.page === page));
+}
+
+function toggleCompact(){
+  const sb = document.getElementById('sidebar');
+  const on = sb.classList.toggle('compact');
+  const btn = document.getElementById('btn-sidebar-toggle');
+  if (btn) {
+    btn.classList.toggle('active', on);
+    btn.title = on ? 'Развернуть сайдбар' : 'Свернуть сайдбар';
+  }
+  document.getElementById('sw-compact')?.classList.toggle('on', on);
+}
+
+function toggleRadial(show){
+  document.getElementById('radial').classList.toggle('show', show);
+}
+
+function jumpFromRadial(page){
+  toggleRadial(false);
+  go(page);
+}
+
+let toastTimer;
+function toast(msg){
+  const el = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* Cursor glow on quick-access cards */
+document.querySelectorAll('.q-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+    card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+  });
+});
+
+/* Custom accent & radius */
+document.getElementById('pick-accent').addEventListener('input', e => {
+  const hex = e.target.value;
+  const [ar,ag,ab] = hexToRgb(hex);
+  document.documentElement.style.setProperty('--accent', hex);
+  document.documentElement.style.setProperty('--accent-rgb', `${ar}, ${ag}, ${ab}`);
+  document.documentElement.style.setProperty('--btn-text', contrastFor(hex));
+  document.getElementById('active-theme-pill').textContent = 'Своя тема';
+  document.querySelectorAll('.p-card').forEach(el => el.classList.remove('active'));
+});
+
+document.getElementById('pick-radius').addEventListener('input', e => {
+  const val = parseInt(e.target.value, 10) || 0;
+  document.documentElement.style.setProperty('--radius', val + 'px');
+  document.getElementById('rad-val').textContent = val + ' px';
+});
+document.getElementById('pick-radius').addEventListener('change', e => {
+  const val = parseInt(e.target.value, 10) || 0;
+  if (typeof LIVE !== 'undefined' && LIVE) {
+    apiCall('/api/theme', { radius: val }).catch(() => {});
+  }
+});
+
+const uiLogBuffer = [];
+function pushUiLog(level, msg){
+  const ts = new Date().toLocaleTimeString('ru-RU', { hour12: false });
+  uiLogBuffer.push({ ts, level, msg: String(msg || '') });
+  if (uiLogBuffer.length > 120) uiLogBuffer.shift();
+  const sum = document.getElementById('console-summary');
+  if (sum && level === 'ERR') {
+    sum.textContent = `Последняя ошибка [${ts}]: ${String(msg).slice(0, 80)}`;
+  }
+  if (document.getElementById('console-wrap')?.classList.contains('open')) {
+    renderConsoleLog();
+  }
+}
+window.addEventListener('error', e => pushUiLog('ERR', `JS: ${e.message} (${e.filename}:${e.lineno})`));
+window.addEventListener('unhandledrejection', e => pushUiLog('ERR', `Promise: ${e.reason?.message || e.reason}`));
+
+let backendLogLines = [];
+function escapeHtmlLog(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function renderConsoleLog(){
+  const el = document.getElementById('console-log');
+  if (!el) return;
+  const parts = [];
+  if (uiLogBuffer.length) {
+    parts.push('<span class="log-dim">--- Интерфейс (WebView) ---</span>');
+    uiLogBuffer.forEach(entry => {
+      const cls = entry.level === 'ERR' ? 'log-err' : (entry.level === 'OK' ? 'log-ok' : 'log-dim');
+      parts.push(`<span class="${cls}">[${entry.ts}] [${entry.level}] ${escapeHtmlLog(entry.msg)}</span>`);
+    });
+  }
+  if (backendLogLines.length) {
+    if (parts.length) parts.push('');
+    parts.push('<span class="log-dim">--- Backend (atlas.log) ---</span>');
+    backendLogLines.forEach(line => {
+      const isErr = /error|exception|traceback|failed|ошибк/i.test(line);
+      parts.push(isErr ? `<span class="log-err">${escapeHtmlLog(line)}</span>` : escapeHtmlLog(line));
+    });
+  }
+  el.innerHTML = parts.length ? parts.join('\n') : '<span class="log-dim">Ошибок пока нет.</span>';
+  el.scrollTop = el.scrollHeight;
+}
+async function refreshConsoleLogs(){
+  const meta = document.getElementById('console-meta');
+  if (!LIVE) {
+    if (meta) meta.textContent = 'Режим превью (только JS-логи)';
+    renderConsoleLog();
+    return;
+  }
+  if (meta) meta.textContent = 'Загрузка atlas.log...';
+  try {
+    const res = await apiCall('/api/logs');
+    if (res && res.ok) {
+      backendLogLines = Array.isArray(res.lines) ? res.lines : [];
+      if (meta) meta.textContent = `${res.path || 'atlas.log'} · ${backendLogLines.length} строк`;
+    } else {
+      pushUiLog('ERR', 'Не удалось прочитать atlas.log: ' + (res?.error || 'неизвестно'));
+      if (meta) meta.textContent = 'Ошибка чтения atlas.log';
+    }
+  } catch (err) {
+    pushUiLog('ERR', 'GET /api/logs: ' + (err?.message || err));
+    if (meta) meta.textContent = 'Нет связи с /api/logs';
+  }
+  renderConsoleLog();
+}
+function toggleConsole(){
+  const wrap = document.getElementById('console-wrap');
+  const btn = document.getElementById('btn-toggle-console');
+  if (!wrap) return;
+  const open = wrap.classList.toggle('open');
+  if (btn) btn.textContent = open ? 'Скрыть консоль' : 'Консоль';
+  if (open) refreshConsoleLogs();
+}
+function copyConsoleLogs(){
+  const el = document.getElementById('console-log');
+  if (!el) return;
+  navigator.clipboard?.writeText(el.innerText || '')
+    .then(() => toast('Логи скопированы'))
+    .catch(() => toast('Не удалось скопировать'));
+}
+async function clearConsoleLogs(){
+  uiLogBuffer.length = 0;
+  backendLogLines = [];
+  if (LIVE) {
+    try { await apiCall('/api/logs/clear', {}); }
+    catch (err) { pushUiLog('ERR', 'clear logs: ' + (err?.message || err)); }
+  }
+  const sum = document.getElementById('console-summary');
+  if (sum) sum.textContent = 'Логи ошибок интерфейса и atlas.log прямо внутри окна';
+  renderConsoleLog();
+  toast('Консоль очищена');
+}
+
+async function checkUpdatesUI(){
+  const btn = document.getElementById('btn-check-update');
+  const status = document.getElementById('upd-status');
+  const link = document.getElementById('upd-link');
+  if (link) link.style.display = 'none';
+  if (btn) { btn.disabled = true; btn.textContent = 'Проверяю...'; }
+  if (status) status.textContent = 'Запрос к GitHub...';
+  try {
+    if (!LIVE) {
+      if (status) status.textContent = 'Доступно при запуске через app.py';
+      pushUiLog('INFO', 'checkUpdatesUI: не LIVE-режим');
+      toast('Проверка обновлений работает в приложении');
+      return;
+    }
+    const res = await apiCall('/api/update/check', {});
+    if (!res.ok) {
+      const msg = res.error || 'неизвестно';
+      pushUiLog('ERR', 'Update check: ' + msg);
+      if (status) status.textContent = 'Ошибка проверки: ' + msg;
+      toast('Ошибка проверки обновлений');
+    } else if (res.update) {
+      pushUiLog('OK', `Найдено обновление: ${res.update.version}`);
+      if (status) status.textContent = `Доступна новая версия: ${res.update.version}`;
+      if (link && res.update.page) {
+        link.href = res.update.page;
+        link.style.display = 'inline-flex';
+      }
+      toast(`Доступно обновление ${res.update.version}`);
+    } else {
+      pushUiLog('OK', `Актуальная версия: ${res.current_version || '1.0.9'}`);
+      if (status) status.textContent = `У вас установлена последняя версия (${res.current_version || '1.0.9'})`;
+      toast('Обновлений нет — актуальная версия');
+    }
+  } catch (err) {
+    const msg = err?.message || String(err);
+    pushUiLog('ERR', 'POST /api/update/check: ' + msg);
+    if (status) status.textContent = 'Ошибка связи с API: ' + msg;
+    toast('Ошибка проверки обновлений');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Проверить обновления'; }
+  }
+}
+
+/* Converter demo */
+document.querySelectorAll('#fmt-chips .chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('#fmt-chips .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+  });
+});
+function pickMockFile(){
+  document.getElementById('conv-file').textContent = 'screenshot_2026_12_22.png · 2.4 МБ';
+  toast('Файл загружен');
+}
+function runConvert(){
+  const bar = document.getElementById('conv-bar');
+  const wrap = document.getElementById('conv-progress');
+  wrap.classList.add('show');
+  let v = 0;
+  const t = setInterval(() => {
+    v += 12;
+    bar.style.width = Math.min(100, v) + '%';
+    if (v >= 100) {
+      clearInterval(t);
+      const fmt = document.querySelector('#fmt-chips .chip.active').textContent;
+      toast(`Готово: atlas_output.${fmt.toLowerCase()}`);
+      setTimeout(() => { wrap.classList.remove('show'); bar.style.width = '0%'; }, 600);
+    }
+  }, 90);
+}
+
+/* Notes demo */
+function renderNotes(){
+  const list = document.getElementById('notes-list');
+  list.innerHTML = notes.map(n => `
+    <div class="note-item ${n.id === activeNoteId ? 'active' : ''}" onclick="openNote(${n.id})">
+      <div class="note-title">${n.tg ? '🔔 ' : ''}${n.title}</div>
+      <div class="note-meta">${n.tg ? 'Напоминание включено' : 'Только локально'}</div>
+    </div>
+  `).join('');
+  document.getElementById('stat-notes').textContent = notes.length;
+}
+function _toDatetimeLocal(tsSec){
+  if (!tsSec) return '';
+  const d = new Date(tsSec * 1000);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = v => String(v).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function _defaultDueLocal(){
+  const d = new Date(Date.now() + 60 * 60 * 1000);
+  d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
+  return _toDatetimeLocal(Math.floor(d.getTime() / 1000));
+}
+function toggleNoteTg(){
+  const sw = document.getElementById('note-tg');
+  const row = document.getElementById('note-due-row');
+  const inp = document.getElementById('note-due');
+  const on = sw.classList.toggle('on');
+  if (row) row.classList.toggle('open', on);
+  if (on && inp && !inp.value) inp.value = _defaultDueLocal();
+}
+function openNote(id){
+  activeNoteId = id;
+  const n = notes.find(x => x.id === id);
+  if (!n) return;
+  document.getElementById('note-text').value = n.text;
+  const sw = document.getElementById('note-tg');
+  const row = document.getElementById('note-due-row');
+  const inp = document.getElementById('note-due');
+  sw.classList.toggle('on', Boolean(n.tg));
+  if (row) row.classList.toggle('open', Boolean(n.tg));
+  if (inp) inp.value = n.due ? _toDatetimeLocal(n.due) : (n.tg ? _defaultDueLocal() : '');
+  renderNotes();
+}
+function newNote(){
+  const id = Date.now();
+  notes.unshift({ id, title:'Новая заметка', text:'', tg:false, due:null, sent:false });
+  openNote(id);
+}
+function saveNote(){
+  const n = notes.find(x => x.id === activeNoteId);
+  if (!n) return;
+  const txt = document.getElementById('note-text').value.trim();
+  const prevDue = n.due || null;
+  n.text = txt;
+  n.title = txt.split('\n')[0]?.slice(0, 36) || 'Без названия';
+  n.tg = document.getElementById('note-tg').classList.contains('on');
+  const inp = document.getElementById('note-due');
+  if (n.tg && inp && inp.value) {
+    const ms = new Date(inp.value).getTime();
+    if (!Number.isNaN(ms)) {
+      const nextDue = Math.floor(ms / 1000);
+      n.due = nextDue;
+      if (nextDue !== prevDue && nextDue > Math.floor(Date.now() / 1000)) {
+        n.sent = false;
+      }
+    }
+  } else if (!n.tg) {
+    n.due = null;
+  }
+  renderNotes();
+  toast(n.tg && n.due ? `Сохранено · отправка ${inp.value.replace('T', ' ')}` : 'Заметка сохранена');
+}
+function deleteNote(){
+  notes = notes.filter(x => x.id !== activeNoteId);
+  activeNoteId = notes[0]?.id || null;
+  document.getElementById('note-text').value = notes[0]?.text || '';
+  renderNotes();
+  toast('Заметка удалена');
+}
+
+/* Storage demo */
+function renderStorage(){
+  const list = document.getElementById('storage-list');
+  list.innerHTML = files.map((f,i) => `
+    <div class="file-row" style="cursor:pointer;user-select:none" title="Двойной клик — открыть файл" ondblclick="openStorageFile(${i}, event)">
+      <div class="file-ext">${f.ext}</div>
+      <div class="file-info">
+        <div class="file-name">${f.name}</div>
+        <div class="file-meta">${f.size} · ${f.date}</div>
+      </div>
+      <button class="btn btn-ghost" onclick="removeFile(${i})">Удалить</button>
+    </div>
+  `).join('');
+  document.getElementById('stat-files').textContent = files.length;
+}
+async function openStorageFile(i, ev){
+  if (ev && ev.target && ev.target.closest('button')) return;
+  const f = files[i];
+  if (!f) return;
+  if (!LIVE || !f.path) {
+    toast('Открытие файла работает в приложении');
+    return;
+  }
+  try {
+    const res = await apiCall('/api/storage/open', { path: f.path });
+    if (res && res.ok) {
+      toast('Открываю: ' + f.name);
+    } else {
+      const msg = res?.error || 'Не удалось открыть файл';
+      pushUiLog('ERR', 'Storage open: ' + msg);
+      toast(msg);
+    }
+  } catch (err) {
+    const msg = err?.message || String(err);
+    pushUiLog('ERR', 'POST /api/storage/open: ' + msg);
+    toast('Ошибка открытия файла');
+  }
+}
+function addMockStorage(){
+  files.unshift({ name:`asset_${files.length+1}.png`, ext:'PNG', size:'1.8 МБ', date:'Только что' });
+  renderStorage();
+  toast('Файл добавлен на полку');
+}
+function removeFile(i){
+  files.splice(i,1);
+  renderStorage();
+  toast('Файл удалён');
+}
+
+/* Shortcuts */
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.code === 'Space') { e.preventDefault(); toggleRadial(!document.getElementById('radial').classList.contains('show')); }
+  if (e.key === 'Escape') toggleRadial(false);
+});
+
+/* Authentic pie-sector RadialMenu SVG renderer */
+let radialItems = [
+  { name:"Конвертации", kind:"converter", icon:"⇄" },
+  { name:"Заметки",     kind:"notes",     icon:"✎" },
+  { name:"Хранилище",   kind:"storage",   icon:"▤" },
+  { name:"Настройки",   kind:"settings",  icon:"⚙" },
+];
+
+function sectorPathD(cx, cy, rOuter, rInner, startDeg, endDeg){
+  const toRad = d => (d * Math.PI) / 180;
+  const pt = (r, d) => [cx + Math.cos(toRad(d)) * r, cy + Math.sin(toRad(d)) * r];
+  const [x1, y1] = pt(rOuter, startDeg);
+  const [x2, y2] = pt(rOuter, endDeg);
+  const [x3, y3] = pt(rInner, endDeg);
+  const [x4, y4] = pt(rInner, startDeg);
+  const large = (endDeg - startDeg) > 180 ? 1 : 0;
+  return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${rOuter} ${rOuter} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L ${x3.toFixed(2)} ${y3.toFixed(2)} A ${rInner} ${rInner} 0 ${large} 0 ${x4.toFixed(2)} ${y4.toFixed(2)} Z`;
+}
+
+function renderRadialWheel(){
+  const svg = document.getElementById('radial-svg');
+  if (!svg) return;
+  const c = 170, rOut = 151, rIn = 50, n = radialItems.length || 1, step = 360 / n, gap = 2.4;
+  let out = `
+    <circle cx="${c}" cy="${c}" r="${rOut + 4}" fill="none" stroke="rgba(var(--accent-rgb),0.28)" stroke-width="1"/>
+    <circle cx="${c}" cy="${c - rOut - 4}" r="3" fill="var(--accent)"/>
+  `;
+  radialItems.forEach((item, i) => {
+    const s = -90 + i * step + gap;
+    const e = -90 + (i + 1) * step - gap;
+    const mid = (-90 + (i + 0.5) * step) * Math.PI / 180;
+    const ix = c + Math.cos(mid) * 96;
+    const iy = c + Math.sin(mid) * 96;
+    const targetPage = item.kind === 'dashboard' ? 'settings' : item.kind;
+    out += `
+      <g class="radial-sector" onclick="jumpFromRadial('${targetPage}')">
+        <path class="slice" d="${sectorPathD(c, c, rOut, rIn, s, e)}"/>
+        <text class="s-icon" x="${ix.toFixed(1)}" y="${(iy - 9).toFixed(1)}">${item.icon || '•'}</text>
+        <text class="s-label" x="${ix.toFixed(1)}" y="${(iy + 17).toFixed(1)}">${item.name || 'Раздел'}</text>
+      </g>`;
+  });
+  out += `
+    <g style="cursor:pointer" onclick="toggleRadial(false)">
+      <circle cx="${c}" cy="${c}" r="47" fill="var(--surface-solid)" stroke="rgba(var(--accent-rgb),0.65)" stroke-width="1.5"/>
+      <circle cx="${c}" cy="${c}" r="40" fill="none" stroke="rgba(var(--accent-rgb),0.35)" stroke-width="1"/>
+      <text x="${c}" y="${c - 2}" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="800" letter-spacing="1">ATLAS</text>
+      <text x="${c}" y="${c + 13}" text-anchor="middle" fill="var(--dim)" font-size="7.5" font-weight="700" letter-spacing="1.2">QUICK ACCESS</text>
+    </g>`;
+  svg.innerHTML = out;
+}
+
+/* Optional Live Python WebView Bridge (auto-activated when launched from app.py) */
+const params = new URLSearchParams(window.location.search);
+const API_BASE = params.get('api') || '';
+const API_TOKEN = params.get('token') || '';
+const INIT_PAGE = params.get('page') || '';
+const LIVE = Boolean(API_BASE && API_TOKEN);
+
+async function apiCall(path, payload){
+  if (!LIVE) return null;
+  const res = await fetch(API_BASE + path, {
+    method: payload === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Atlas-Token': API_TOKEN },
+    body: payload === undefined ? undefined : JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+/* Wrap preset selection to persist in real app.py when LIVE */
+const _baseSelectPreset = selectPreset;
+selectPreset = async function(id){
+  _baseSelectPreset(id);
+  const p = PRESETS.find(x => x.id === id);
+  if (LIVE && p) {
+    try {
+      await apiCall('/api/theme', {
+        preset_id: p.id,
+        accent: p.accent, background: p.bg, surface: p.surface,
+        surface_alt: p.alt, sidebar: p.side, text: p.text,
+        text_muted: p.muted, text_dim: p.dim,
+        border: p.light ? '#D5DCE6' : '#262A36',
+        button_text: 'auto',
+      });
+    } catch (e) { toast('Ошибка сохранения темы'); }
+  }
+};
+
+/* Wrap radial trigger to use real native PySide6 pie-sector RadialMenu when LIVE */
+const _baseToggleRadial = toggleRadial;
+toggleRadial = async function(show){
+  if (LIVE && show) {
+    try { await apiCall('/api/radial/open', {}); return; } catch (_) {}
+  }
+  if (show) renderRadialWheel();
+  _baseToggleRadial(show);
+};
+
+/* Wrap storage & converter actions when LIVE */
+const _baseAddStorage = addMockStorage;
+addMockStorage = function(){
+  if (!LIVE) return _baseAddStorage();
+  const inp = document.getElementById('storage-file-input');
+  if (inp) { inp.value = ''; inp.click(); }
+};
+async function uploadSelectedFiles(input){
+  if (!LIVE || !input || !input.files || !input.files.length) return;
+  const list = Array.from(input.files);
+  let lastData = null;
+  for (const file of list) {
+    try {
+      const b64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const s = String(reader.result || '');
+          const idx = s.indexOf(',');
+          resolve(idx >= 0 ? s.slice(idx + 1) : s);
+        };
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      const res = await apiCall('/api/storage/add', { name: file.name, content_b64: b64 });
+      if (res && res.ok) {
+        lastData = res;
+      } else {
+        const msg = res?.error || 'неизвестная ошибка';
+        pushUiLog('ERR', `Storage add (${file.name}): ${msg}`);
+        toast('Ошибка загрузки: ' + msg);
+      }
+    } catch (err) {
+      const msg = err?.message || String(err);
+      pushUiLog('ERR', `Storage add (${file.name}): ${msg}`);
+      toast('Не удалось добавить файл: ' + msg);
+    }
+  }
+  if (lastData && lastData.files) {
+    files = lastData.files;
+    renderStorage();
+    updateStorageWidget(lastData);
+    toast(list.length > 1 ? `Добавлено файлов: ${list.length}` : 'Файл добавлен на полку');
+  }
+}
+
+const _baseRemoveFile = removeFile;
+removeFile = async function(i){
+  if (!LIVE) return _baseRemoveFile(i);
+  const f = files[i];
+  if (!f || !f.path) return;
+  try {
+    const data = await apiCall('/api/storage/remove', { path: f.path });
+    if (data && data.files) { files = data.files; renderStorage(); updateStorageWidget(data); toast('Файл удалён'); }
+  } catch (e) { toast('Ошибка удаления'); }
+};
+
+const _baseSaveNote = saveNote;
+saveNote = async function(){
+  _baseSaveNote();
+  if (!LIVE) return;
+  try { await apiCall('/api/notes/save_all', { notes }); }
+  catch (e) { toast('Ошибка сохранения заметок'); }
+};
+
+const _baseDeleteNote = deleteNote;
+deleteNote = async function(){
+  _baseDeleteNote();
+  if (!LIVE) return;
+  try { await apiCall('/api/notes/save_all', { notes }); }
+  catch (e) { toast('Ошибка удаления заметки'); }
+};
+
+function updateStorageWidget(data){
+  if (!data) return;
+  if (data.storage_size_text) {
+    const sw = document.getElementById('sw-size');
+    if (sw) sw.textContent = data.storage_size_text;
+    const hv = document.getElementById('hero-size');
+    if (hv) {
+      const parts = data.storage_size_text.split(' ');
+      hv.innerHTML = `${parts[0]}<span>${parts[1] || ''}</span>`;
+    }
+  }
+}
+
+async function hydrateFromPython(){
+  if (!LIVE) return;
+  try {
+    const state = await apiCall('/api/state');
+    if (state.theme && state.theme.ui_scale !== undefined) {
+      applyUiScale(state.theme.ui_scale);
+    }
+    if (state.version) {
+      const ut = document.getElementById('upd-title');
+      if (ut) ut.textContent = `Версия ATLAS ${state.version}`;
+      const tv = document.getElementById('tb-ver');
+      if (tv) tv.textContent = state.version;
+    }
+    if (state.theme && state.theme.radius !== undefined) {
+      const rv = parseInt(state.theme.radius, 10);
+      if (!Number.isNaN(rv)) {
+        document.documentElement.style.setProperty('--radius', rv + 'px');
+        const pr = document.getElementById('pick-radius');
+        const rl = document.getElementById('rad-val');
+        if (pr) pr.value = rv;
+        if (rl) rl.textContent = rv + ' px';
+      }
+    }
+    if (state.preset_id) {
+      const found = PRESETS.find(x => x.id === state.preset_id);
+      if (found) applyTheme(found);
+    } else if (state.theme && state.theme.accent) {
+      const t = state.theme;
+      applyTheme({
+        id: 'custom', name: 'Своя тема', sub: 'Из config.json',
+        accent: t.accent, bg: t.background || '#0B0C10', outer: t.background || '#050608',
+        surface: t.surface || '#14161D', alt: t.surface_alt || '#1D202A',
+        side: t.sidebar || '#0D0F14', text: t.text || '#F2F4F8',
+        muted: t.text_muted || '#98A1B3', dim: t.text_dim || '#677084',
+        light: false,
+      });
+    }
+    if (Array.isArray(state.notes)) {
+      notes = state.notes.map(n => ({
+        id: n.id || Date.now(),
+        title: ((n.text || '').trim().split('\n')[0] || 'Пустая заметка').slice(0, 42),
+        text: n.text || '',
+        tg: Boolean(n.notify),
+        due: n.due || null,
+        sent: Boolean(n.sent),
+        created: n.created || Date.now()/1000,
+      }));
+      activeNoteId = notes[0]?.id || null;
+      renderNotes();
+      if (activeNoteId) openNote(activeNoteId);
+    }
+    if (Array.isArray(state.files)) {
+      files = state.files;
+      renderStorage();
+    }
+    if (Array.isArray(state.items)) {
+      radialItems = state.items.filter(x => x.enabled !== false);
+      renderRadialWheel();
+    }
+    if (state.telegram) {
+      tgState = { chat_id: state.telegram.chat_id || null, username: state.telegram.username || null };
+      renderTgProfile();
+    }
+    updateStorageWidget(state);
+    updateConfigPanel(state);
+    if (INIT_PAGE) go(INIT_PAGE);
+    startNavPoll();
+  } catch (e) {
+    toast('Не удалось подключиться к Python API');
+  }
+}
+
+renderPresets();
+applyTheme(PRESETS[0]);
+renderRadialWheel();
+renderNotes();
+openNote(1);
+renderStorage();
+hydrateFromPython();
+
+var tgState = { chat_id: null, username: null };
+let tgPollTimer = null;
+let tgPendingCode = null;
+let tgPendingUrl = '';
+
+function renderTgProfile(){
+  const slot = document.getElementById('tg-profile-slot');
+  if (!slot) return;
+  if (tgState && tgState.chat_id) {
+    const uname = tgState.username ? '@' + tgState.username : ('id ' + tgState.chat_id);
+    const letter = (tgState.username || 'T').charAt(0).toUpperCase();
+    slot.innerHTML = `
+      <button class="tg-profile" onclick="openTelegramProfile()" title="${escapeHtmlLog(uname)}">
+        <div class="tg-avatar">${escapeHtmlLog(letter)}</div>
+        <div class="tg-info hide-compact">
+          <div class="tg-name">${escapeHtmlLog(uname)}</div>
+          <div class="tg-sub">Telegram привязан</div>
+        </div>
+        <span class="tg-dot hide-compact"></span>
+      </button>`;
+  } else {
+    slot.innerHTML = `
+      <button class="tg-login-btn" onclick="openTelegramAuth()" title="Войти через Telegram">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        <span class="hide-compact">Войти</span>
+      </button>`;
+  }
+}
+
+function closeTelegramModal(){
+  const bg = document.getElementById('tg-modal-bg');
+  if (bg) bg.classList.remove('open');
+  if (tgPollTimer) { clearInterval(tgPollTimer); tgPollTimer = null; }
+  tgPendingCode = null;
+}
+
+function openTelegramProfile(){
+  const bg = document.getElementById('tg-modal-bg');
+  const title = document.getElementById('tg-modal-title');
+  const body = document.getElementById('tg-modal-body');
+  if (!bg || !title || !body) return;
+  const uname = tgState.username ? '@' + tgState.username : ('id ' + tgState.chat_id);
+  const letter = (tgState.username || 'T').charAt(0).toUpperCase();
+  title.textContent = 'Профиль Telegram';
+  body.innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:calc(var(--radius)*0.7);background:rgba(255,255,255,0.04);border:1px solid var(--border)">
+      <div class="tg-avatar" style="width:42px;height:42px;font-size:16px">${escapeHtmlLog(letter)}</div>
+      <div style="min-width:0;flex:1">
+        <div style="font-size:14px;font-weight:700">${escapeHtmlLog(uname)}</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px">Уведомления из заметок активны</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeTelegramModal()">Закрыть</button>
+      <button class="btn btn-primary" style="background:#E11D48;color:#fff" onclick="unlinkTelegramUI()">Отвязать</button>
+    </div>`;
+  bg.classList.add('open');
+}
+
+async function unlinkTelegramUI(){
+  try {
+    if (LIVE) await apiCall('/api/telegram/unlink', {});
+    tgState = { chat_id: null, username: null };
+    renderTgProfile();
+    closeTelegramModal();
+    toast('Telegram отвязан');
+  } catch (err) {
+    pushUiLog('ERR', 'Telegram unlink: ' + (err?.message || err));
+    toast('Не удалось отвязать Telegram');
+  }
+}
+
+
+async function pollTelegramLinkNow(){
+  if (!tgPendingCode) return;
+  const sEl = document.getElementById('tg-link-status');
+  try {
+    const st = await apiCall('/api/telegram/link/status', { code: tgPendingCode });
+    if (st && st.linked) {
+      if (tgPollTimer) { clearInterval(tgPollTimer); tgPollTimer = null; }
+      tgState = { chat_id: st.chat_id, username: st.username };
+      renderTgProfile();
+      if (sEl) sEl.textContent = '✅ Telegram привязан!';
+      toast('Telegram успешно привязан');
+      setTimeout(closeTelegramModal, 700);
+    } else if (st && st.ok === false && st.error) {
+      pushUiLog('ERR', 'Telegram status: ' + st.error);
+      if (sEl) sEl.textContent = 'Ошибка проверки: ' + st.error;
+    }
+  } catch (err) {
+    const msg = err?.message || String(err);
+    pushUiLog('ERR', 'Telegram status poll: ' + msg);
+    if (sEl) sEl.textContent = 'Ошибка связи: ' + msg;
+  }
+}
+
+async function openTelegramAuth(){
+  const bg = document.getElementById('tg-modal-bg');
+  const title = document.getElementById('tg-modal-title');
+  const body = document.getElementById('tg-modal-body');
+  if (!bg || !title || !body) return;
+  title.textContent = 'Вход через Telegram';
+  body.innerHTML = `<div style="font-size:12.5px;color:var(--muted)">Создаю код привязки...</div>`;
+  bg.classList.add('open');
+
+  if (!LIVE) {
+    body.innerHTML = `<div style="font-size:12.5px;color:var(--muted)">Привязка Telegram работает при запуске через app.py.</div>`;
+    return;
+  }
+
+  try {
+    const res = await apiCall('/api/telegram/link/start', {});
+    if (!res || !res.ok) {
+      const msg = res?.error || 'Сервер привязки недоступен';
+      pushUiLog('ERR', 'Telegram link start: ' + msg);
+      body.innerHTML = `
+        <div style="font-size:12.5px;color:#F87171">${escapeHtmlLog(msg)}</div>
+        <div style="display:flex;justify-content:flex-end"><button class="btn btn-ghost" onclick="closeTelegramModal()">Закрыть</button></div>`;
+      return;
+    }
+    tgPendingCode = res.code;
+    tgPendingUrl = res.url || '';
+    body.innerHTML = `
+      <div style="font-size:12.5px;color:var(--muted)">Нажми <b>«Запустить»</b> в открывшемся боте Telegram. Если бот не открылся автоматически — открой ссылку ниже или скопируй код:</div>
+      <div class="tg-code-box">${escapeHtmlLog(tgPendingCode)}</div>
+      <div style="font-size:12px;color:var(--muted);text-align:center" id="tg-link-status">Ожидаю подтверждения в боте...</div>
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">
+        <button class="btn btn-ghost" onclick="navigator.clipboard?.writeText('${escapeHtmlLog(tgPendingCode)}').then(()=>toast('Код скопирован'))">Копировать код</button>
+        <button class="btn btn-ghost" onclick="pollTelegramLinkNow()">Проверить</button>
+        <a class="btn btn-primary" href="${escapeHtmlLog(tgPendingUrl)}" target="_blank" style="text-decoration:none">Открыть Telegram</a>
+      </div>`;
+
+    if (tgPollTimer) clearInterval(tgPollTimer);
+    tgPollTimer = setInterval(pollTelegramLinkNow, 2000);
+  } catch (err) {
+    const msg = err?.message || String(err);
+    pushUiLog('ERR', 'Telegram link: ' + msg);
+    body.innerHTML = `<div style="font-size:12.5px;color:#F87171">Ошибка: ${escapeHtmlLog(msg)}</div>`;
+  }
+}
+
+
+let winIsMax = false;
+function _syncMaxIcon(isMax){
+  winIsMax = Boolean(isMax);
+  const btn = document.getElementById('btn-win-max');
+  if (!btn) return;
+  btn.title = winIsMax ? 'Восстановить' : 'Развернуть';
+  btn.innerHTML = winIsMax
+    ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="8" width="12" height="12" rx="1.5"></rect><path d="M8 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2"></path></svg>'
+    : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>';
+}
+function winMinimize(){
+  if (window.pywebview?.api?.minimize) window.pywebview.api.minimize();
+}
+async function winToggleMax(){
+  if (window.pywebview?.api?.toggle_maximize) {
+    const isMax = await window.pywebview.api.toggle_maximize();
+    _syncMaxIcon(isMax);
+  }
+}
+function winClose(){
+  if (window.pywebview?.api?.close) window.pywebview.api.close();
+  else window.close();
+}
+
+// Automatically exit full-screen/maximized mode when dragging the titlebar
+(function(){
+  let dragStart = null;
+  const tb = document.querySelector('.titlebar');
+  if (!tb) return;
+  tb.addEventListener('mousedown', e => {
+    if (e.button !== 0 || !winIsMax || e.target.closest('button,.tb-center')) return;
+    dragStart = { x: e.screenX, y: e.screenY };
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragStart || !winIsMax) return;
+    const dx = Math.abs(e.screenX - dragStart.x);
+    const dy = Math.abs(e.screenY - dragStart.y);
+    if (dx > 5 || dy > 5) {
+      dragStart = null;
+      if (window.pywebview?.api?.restore_for_drag) {
+        window.pywebview.api.restore_for_drag(e.screenX, e.screenY).then(ok => {
+          if (ok) _syncMaxIcon(false);
+        }).catch(() => {});
+      }
+    }
+  });
+  window.addEventListener('mouseup', () => { dragStart = null; });
+})();
+
+
+let _lastNavSeq = 0;
+let _navPollStarted = false;
+async function _pollNav(){
+  if (!LIVE) return;
+  try {
+    const nav = await apiCall('/api/nav');
+    if (nav && typeof nav.seq === 'number' && nav.seq > _lastNavSeq) {
+      _lastNavSeq = nav.seq;
+      if (nav.page) go(nav.page);
+    }
+  } catch (e) {}
+}
+function startNavPoll(){
+  if (!LIVE || _navPollStarted) return;
+  _navPollStarted = true;
+  apiCall('/api/nav').then(nav => {
+    if (nav && typeof nav.seq === 'number') _lastNavSeq = nav.seq;
+  }).catch(() => {});
+  setInterval(_pollNav, 250);
+}
+
+
+function applyUiScale(val){
+  const v = Math.max(80, Math.min(130, parseInt(val, 10) || 100));
+  document.documentElement.style.zoom = (v / 100).toString();
+  const sv = document.getElementById('scale-val');
+  const ps = document.getElementById('pick-scale');
+  const cs = document.getElementById('cfg-scale');
+  if (sv) sv.textContent = v + '%';
+  if (ps) ps.value = v;
+  if (cs) cs.textContent = v + '%';
+}
+
+document.getElementById('pick-scale')?.addEventListener('input', e => {
+  applyUiScale(e.target.value);
+});
+document.getElementById('pick-scale')?.addEventListener('change', e => {
+  const v = Math.max(80, Math.min(130, parseInt(e.target.value, 10) || 100));
+  if (typeof LIVE !== 'undefined' && LIVE) {
+    apiCall('/api/theme', { ui_scale: v }).catch(() => {});
+  }
+});
+
+var _lastCfgState = window._lastCfgState || {};
+function updateConfigPanel(state){
+  if (state) _lastCfgState = Object.assign({}, _lastCfgState, state);
+  const s = _lastCfgState || {};
+  const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  if (s.version) setText('cfg-version', 'ATLAS ' + s.version);
+  if (s.hotkey) {
+    const hk = String(s.hotkey).split('+').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' + ');
+    setText('cfg-hotkey', hk);
+  }
+  if (s.ffmpeg !== undefined) setText('cfg-ffmpeg', s.ffmpeg ? 'Готов (ffmpeg)' : 'Не найден');
+  const curTg = (typeof tgState !== 'undefined') ? tgState : null;
+  const tg = s.telegram || curTg;
+  setText('cfg-tg', tg && tg.chat_id ? (tg.username ? '@' + tg.username : 'id ' + tg.chat_id) : 'Не привязан');
+  setText('cfg-theme', (typeof currentTheme !== 'undefined' && currentTheme?.name) ? currentTheme.name : 'Своя тема');
+  const rv = getComputedStyle(document.documentElement).getPropertyValue('--radius').trim() || '16px';
+  setText('cfg-radius', 'Скругление · ' + rv.replace('px', ' px'));
+  const curNotes = (typeof notes !== 'undefined' && Array.isArray(notes)) ? notes : [];
+  const remCount = curNotes.filter(n => n.tg && n.due && !n.sent).length;
+  setText('cfg-notes', `${curNotes.length} ${curNotes.length === 1 ? 'заметка' : (curNotes.length >= 2 && curNotes.length <= 4 ? 'заметки' : 'заметок')}`);
+  setText('cfg-reminders', `Активных напоминаний: ${remCount}`);
+  const curFiles = (typeof files !== 'undefined' && Array.isArray(files)) ? files : [];
+  setText('cfg-storage', `${curFiles.length} ${curFiles.length === 1 ? 'файл' : (curFiles.length >= 2 && curFiles.length <= 4 ? 'файла' : 'файлов')}`);
+  if (s.storage_size_text) setText('cfg-storage-size', `${s.storage_size_text} · лимит 500 МБ`);
+}
+
+</script>
+
+<div class="tg-modal-bg" id="tg-modal-bg" onclick="if(event.target===this) closeTelegramModal()">
+  <div class="tg-modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <div style="font-size:16px;font-weight:700" id="tg-modal-title">Вход через Telegram</div>
+      <button class="wc-btn" onclick="closeTelegramModal()" title="Закрыть">✕</button>
+    </div>
+    <div id="tg-modal-body" style="display:flex;flex-direction:column;gap:12px"></div>
+  </div>
+</div>
+</body>
+</html>

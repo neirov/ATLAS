@@ -17,9 +17,9 @@ if not exist ".venv\Scripts\python.exe" (
     if errorlevel 1 goto failed
 )
 echo Installing required packages...
-".venv\Scripts\python.exe" -m pip install --upgrade pip
+".venv\Scripts\python.exe" -m pip install --no-cache-dir --upgrade pip
 if errorlevel 1 goto failed
-".venv\Scripts\python.exe" -m pip install -r requirements.txt
+".venv\Scripts\python.exe" -m pip install --no-cache-dir -r requirements.txt
 if errorlevel 1 goto failed
 echo.
 echo Starting ATLAS...

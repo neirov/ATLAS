@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
 )
 
 APP_NAME = "ATLAS"
-__version__ = "1.0.9"
+__version__ = "2.0.0"
 APP_ROOT = Path(__file__).resolve().parent
 GITHUB_REPO = "neirov/ATLAS"
 APP_DIR = Path(os.getenv("APPDATA", str(Path.home()))) / "ATLAS"
@@ -63,21 +63,161 @@ def log_error(message):
 
 DEFAULT_THEME = {
     "accent": "#F47B20",
-    "background": "#07060B",
-    "surface": "#141019",
-    "surface_alt": "#171320",
-    "sidebar": "#100D18",
-    "border": "#2A2236",
-    "text": "#E9E4F0",
-    "text_muted": "#948BA0",
-    "text_dim": "#7C7288",
+    "background": "#0B0C10",
+    "surface": "#13151B",
+    "surface_alt": "#191C24",
+    "sidebar": "#0F1116",
+    "border": "#262A36",
+    "text": "#F1F3F7",
+    "text_muted": "#9BA3B4",
+    "text_dim": "#6E7687",
     "button_text": "auto",
     "font_family": "Segoe UI",
     "font_size": 10,
     "radius": 14,
     "sidebar_width": 228,
     "card_height": 136,
+    "ui_scale": 100,
 }
+
+THEME_PRESETS = [
+    {
+        "id": "ember",
+        "name": "Янтарная",
+        "subtitle": "Тёплый графит",
+        "theme": {
+            "accent": "#F47B20",
+            "background": "#0B0C10",
+            "surface": "#13151B",
+            "surface_alt": "#191C24",
+            "sidebar": "#0F1116",
+            "border": "#262A36",
+            "text": "#F1F3F7",
+            "text_muted": "#9BA3B4",
+            "text_dim": "#6E7687",
+            "button_text": "auto",
+        },
+    },
+    {
+        "id": "sapphire",
+        "name": "Синяя",
+        "subtitle": "Глубокий сапфир",
+        "theme": {
+            "accent": "#4F8CFF",
+            "background": "#080D17",
+            "surface": "#0F1726",
+            "surface_alt": "#152033",
+            "sidebar": "#0B111E",
+            "border": "#22324D",
+            "text": "#EDF3FF",
+            "text_muted": "#93A8C8",
+            "text_dim": "#667A99",
+            "button_text": "auto",
+        },
+    },
+    {
+        "id": "arctic",
+        "name": "Голубая",
+        "subtitle": "Чистый лёд",
+        "theme": {
+            "accent": "#38BDF8",
+            "background": "#071015",
+            "surface": "#0D1A22",
+            "surface_alt": "#13242E",
+            "sidebar": "#0A141B",
+            "border": "#1F3745",
+            "text": "#EAF7FD",
+            "text_muted": "#8CB3C4",
+            "text_dim": "#5E8293",
+            "button_text": "auto",
+        },
+    },
+    {
+        "id": "sakura",
+        "name": "Розовая",
+        "subtitle": "Мягкая сакура",
+        "theme": {
+            "accent": "#F472B6",
+            "background": "#100B11",
+            "surface": "#19121B",
+            "surface_alt": "#221825",
+            "sidebar": "#140E16",
+            "border": "#36253B",
+            "text": "#FAF0F6",
+            "text_muted": "#B899AD",
+            "text_dim": "#876A7D",
+            "button_text": "auto",
+        },
+    },
+    {
+        "id": "emerald",
+        "name": "Изумруд",
+        "subtitle": "Свежая мята",
+        "theme": {
+            "accent": "#34D399",
+            "background": "#08100E",
+            "surface": "#0F1A17",
+            "surface_alt": "#152420",
+            "sidebar": "#0B1412",
+            "border": "#223A33",
+            "text": "#ECFBF5",
+            "text_muted": "#8FB3A5",
+            "text_dim": "#628276",
+            "button_text": "auto",
+        },
+    },
+    {
+        "id": "violet",
+        "name": "Лаванда",
+        "subtitle": "Вечерний неон",
+        "theme": {
+            "accent": "#A78BFA",
+            "background": "#0C0A14",
+            "surface": "#151221",
+            "surface_alt": "#1D192D",
+            "sidebar": "#100D1B",
+            "border": "#2F2947",
+            "text": "#F2EFFB",
+            "text_muted": "#A399C2",
+            "text_dim": "#756C91",
+            "button_text": "auto",
+        },
+    },
+    {
+        "id": "obsidian",
+        "name": "Золото",
+        "subtitle": "OLED-графит",
+        "theme": {
+            "accent": "#E5B85C",
+            "background": "#050506",
+            "surface": "#0E0E10",
+            "surface_alt": "#151518",
+            "sidebar": "#09090B",
+            "border": "#26262B",
+            "text": "#F5F3EE",
+            "text_muted": "#A39E93",
+            "text_dim": "#736F66",
+            "button_text": "auto",
+        },
+    },
+    {
+        "id": "daylight",
+        "name": "Светлая",
+        "subtitle": "Дневной минимализм",
+        "theme": {
+            "accent": "#2563EB",
+            "background": "#F3F5F9",
+            "surface": "#FFFFFF",
+            "surface_alt": "#EEF2F7",
+            "sidebar": "#EAEEF5",
+            "border": "#D5DCE6",
+            "text": "#111827",
+            "text_muted": "#526074",
+            "text_dim": "#7A8799",
+            "button_text": "auto",
+        },
+    },
+]
 
 COLOR_FIELDS = [
     ("accent", "Акцент"),
@@ -718,6 +858,229 @@ class DropFrame(QFrame):
             self.filesDropped.emit(paths)
 
 
+
+def _pick_modern_font(preferred="Segoe UI"):
+    """Pick the freshest installed UI font on Windows 11/10."""
+    try:
+        families = set(QFontDatabase.families())
+        for candidate in (preferred, "Segoe UI Variable Text", "Inter", "Segoe UI"):
+            if candidate and candidate in families:
+                return candidate
+    except Exception:
+        pass
+    return preferred or "Segoe UI"
+
+
+def _hex_to_colorref(hex_color):
+    c = _safe_color(hex_color, "#0B0C10")
+    return (c.blue() << 16) | (c.green() << 8) | c.red()
+
+
+def apply_dwm_chrome(widget, theme=None):
+    """Apply native Windows 11 rounded corners and themed titlebar via DWM."""
+    if sys.platform != "win32" or widget is None:
+        return
+    try:
+        hwnd = int(widget.winId())
+        if not hwnd:
+            return
+        t = normalize_theme(theme or CURRENT_THEME)
+        bg = _safe_color(t.get("background"), "#0B0C10")
+        sidebar = _safe_color(t.get("sidebar"), bg.name())
+        border = _safe_color(t.get("border"), "#262A36")
+        is_light = bg.lightness() > 140
+        dwmapi = ctypes.windll.dwmapi
+
+        # DWMWA_USE_IMMERSIVE_DARK_MODE = 20
+        dark_val = ctypes.c_int(0 if is_light else 1)
+        dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark_val), ctypes.sizeof(dark_val))
+
+        # DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2
+        corner_val = ctypes.c_int(2)
+        dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(corner_val), ctypes.sizeof(corner_val))
+
+        # DWMWA_CAPTION_COLOR = 35 (Windows 11)
+        cap_val = ctypes.c_int(_hex_to_colorref(bg.name()))
+        dwmapi.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(cap_val), ctypes.sizeof(cap_val))
+
+        # DWMWA_BORDER_COLOR = 34 (Windows 11)
+        bd_val = ctypes.c_int(_hex_to_colorref(border.name()))
+        dwmapi.DwmSetWindowAttribute(hwnd, 34, ctypes.byref(bd_val), ctypes.sizeof(bd_val))
+
+        # DWMWA_TEXT_COLOR = 36 (Windows 11)
+        txt = _safe_color(t.get("text"), "#F1F3F7")
+        txt_val = ctypes.c_int(_hex_to_colorref(txt.name()))
+        dwmapi.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(txt_val), ctypes.sizeof(txt_val))
+    except Exception:
+        pass
+
+
+def draw_vector_icon(painter, rect, kind, color, stroke=1.8):
+    """Draw crisp geometric Lucide-style stroke icons inside rect."""
+    p = painter
+    p.save()
+    p.setRenderHint(QPainter.Antialiasing)
+    pen = QPen(_safe_color(color) if isinstance(color, str) else color, stroke)
+    pen.setCapStyle(Qt.RoundCap)
+    pen.setJoinStyle(Qt.RoundJoin)
+    p.setPen(pen)
+    p.setBrush(Qt.NoBrush)
+
+    size = min(rect.width(), rect.height())
+    ox = rect.left() + (rect.width() - size) / 2.0
+    oy = rect.top() + (rect.height() - size) / 2.0
+    s = size / 24.0
+
+    def pt(x, y):
+        return QPoint(int(round(ox + x * s)), int(round(oy + y * s)))
+
+    def ptf(x, y):
+        return (ox + x * s, oy + y * s)
+
+    if kind == "home":
+        path = QPainterPath()
+        path.moveTo(*ptf(4, 11))
+        path.lineTo(*ptf(12, 4))
+        path.lineTo(*ptf(20, 11))
+        p.drawPath(path)
+        body = QPainterPath()
+        body.moveTo(*ptf(6, 10))
+        body.lineTo(*ptf(6, 19))
+        body.lineTo(*ptf(18, 19))
+        body.lineTo(*ptf(18, 10))
+        p.drawPath(body)
+        door = QPainterPath()
+        door.moveTo(*ptf(10, 19))
+        door.lineTo(*ptf(10, 14))
+        door.lineTo(*ptf(14, 14))
+        door.lineTo(*ptf(14, 19))
+        p.drawPath(door)
+    elif kind == "converter":
+        top = QPainterPath()
+        top.moveTo(*ptf(4, 9))
+        top.lineTo(*ptf(19, 9))
+        top.lineTo(*ptf(15.5, 5.5))
+        p.drawPath(top)
+        bot = QPainterPath()
+        bot.moveTo(*ptf(20, 15))
+        bot.lineTo(*ptf(5, 15))
+        bot.lineTo(*ptf(8.5, 18.5))
+        p.drawPath(bot)
+    elif kind == "notes":
+        p.drawRoundedRect(int(ox + 5 * s), int(oy + 3.5 * s), int(14 * s), int(17 * s), 2.5 * s, 2.5 * s)
+        p.drawLine(pt(8.5, 8.5), pt(15.5, 8.5))
+        p.drawLine(pt(8.5, 12.2), pt(15.5, 12.2))
+        p.drawLine(pt(8.5, 15.9), pt(12.5, 15.9))
+    elif kind == "storage":
+        top = QPainterPath()
+        top.moveTo(*ptf(12, 4))
+        top.lineTo(*ptf(20, 8))
+        top.lineTo(*ptf(12, 12))
+        top.lineTo(*ptf(4, 8))
+        top.closeSubpath()
+        p.drawPath(top)
+        mid = QPainterPath()
+        mid.moveTo(*ptf(4, 12))
+        mid.lineTo(*ptf(12, 16))
+        mid.lineTo(*ptf(20, 12))
+        p.drawPath(mid)
+        low = QPainterPath()
+        low.moveTo(*ptf(4, 16))
+        low.lineTo(*ptf(12, 20))
+        low.lineTo(*ptf(20, 16))
+        p.drawPath(low)
+    elif kind in ("dashboard", "settings"):
+        # Clean modern sliders icon
+        for y, knob_x in ((7, 15), (12, 9), (17, 14)):
+            p.drawLine(pt(4.5, y), pt(19.5, y))
+            p.setBrush(_safe_color(color) if isinstance(color, str) else color)
+            p.drawEllipse(QPoint(int(round(ox + knob_x * s)), int(round(oy + y * s))),
+                          max(2, int(round(2.1 * s))), max(2, int(round(2.1 * s))))
+            p.setBrush(Qt.NoBrush)
+    elif kind == "brand":
+        diam = QPainterPath()
+        diam.moveTo(*ptf(12, 3))
+        diam.lineTo(*ptf(21, 12))
+        diam.lineTo(*ptf(12, 21))
+        diam.lineTo(*ptf(3, 12))
+        diam.closeSubpath()
+        p.drawPath(diam)
+        inner = QPainterPath()
+        inner.moveTo(*ptf(12, 7.5))
+        inner.lineTo(*ptf(16.5, 12))
+        inner.lineTo(*ptf(12, 16.5))
+        inner.lineTo(*ptf(7.5, 12))
+        inner.closeSubpath()
+        p.drawPath(inner)
+    else:
+        p.drawEllipse(QPoint(int(round(ox + 12 * s)), int(round(oy + 12 * s))),
+                      max(2, int(round(4 * s))), max(2, int(round(4 * s))))
+    p.restore()
+
+
+class VectorIcon(QWidget):
+    """Crisp DPI-independent painted icon widget."""
+
+    def __init__(self, kind, color=None, size=22, stroke=1.8, parent=None):
+        super().__init__(parent)
+        self.kind = kind
+        self._color = color
+        self._stroke = stroke
+        self.setFixedSize(size, size)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+
+    def set_color(self, color):
+        self._color = color
+        self.update()
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        col = self._color if self._color is not None else CURRENT_THEME.get("accent", "#F47B20")
+        draw_vector_icon(p, self.rect().adjusted(1, 1, -1, -1), self.kind, col, self._stroke)
+        p.end()
+
+
+class AmbientCanvas(QWidget):
+    """Main content backdrop with a subtle modern radial accent glow."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("mainContent")
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        bg = _safe_color(CURRENT_THEME.get("background"), "#0B0C10")
+        accent = _safe_color(CURRENT_THEME.get("accent"), "#F47B20")
+        is_light = bg.lightness() > 140
+        p.fillRect(self.rect(), bg)
+
+        # Soft ambient glow top-right
+        g1 = QRadialGradient(self.width() * 0.88, -30, max(280, self.width() * 0.55))
+        g1.setColorAt(0.0, QColor(accent.red(), accent.green(), accent.blue(), 18 if is_light else 34))
+        g1.setColorAt(0.55, QColor(accent.red(), accent.green(), accent.blue(), 6 if is_light else 10))
+        g1.setColorAt(1.0, QColor(accent.red(), accent.green(), accent.blue(), 0))
+        p.fillRect(self.rect(), g1)
+
+        # Ultra-subtle secondary glow bottom-left
+        g2 = QRadialGradient(self.width() * 0.12, self.height() * 0.95, max(220, self.width() * 0.42))
+        g2.setColorAt(0.0, QColor(accent.red(), accent.green(), accent.blue(), 10 if is_light else 18))
+        g2.setColorAt(1.0, QColor(accent.red(), accent.green(), accent.blue(), 0))
+        p.fillRect(self.rect(), g2)
+        p.end()
+
+
+def make_nav_icon(kind, color_hex, size=18):
+    from PySide6.QtGui import QPixmap
+    pix = QPixmap(size * 2, size * 2)
+    pix.fill(Qt.transparent)
+    p = QPainter(pix)
+    draw_vector_icon(p, QRect(2, 2, size * 2 - 4, size * 2 - 4), kind, color_hex, stroke=3.0)
+    p.end()
+    pix.setDevicePixelRatio(2.0)
+    return QIcon(pix)
+
+
 class AnimatedDialog(QDialog):
     """Lightweight fade transition shared by all ATLAS windows."""
 
@@ -732,6 +1095,7 @@ class AnimatedDialog(QDialog):
     def showEvent(self, event):
         self._closing = False
         self._allow_close = False
+        apply_dwm_chrome(self, CURRENT_THEME)
         self.setWindowOpacity(0.0)
         super().showEvent(event)
         self._fade.stop()
@@ -864,6 +1228,13 @@ class UpdateDialog(AnimatedDialog):
     def _done(self, ok, message):
         self.progress.setVisible(False)
         if ok:
+            if self.info.get("commit"):
+                try:
+                    cfg = load_config()
+                    cfg["update_commit"] = self.info["commit"]
+                    save_config(cfg)
+                except Exception as exc:
+                    log_error("Saving update_commit failed: " + repr(exc))
             self.status.setText(f"Готово — {message}. Перезапуск…")
             QTimer.singleShot(900, restart_app)
         else:
@@ -1314,18 +1685,24 @@ class RadialMenu(QWidget):
                     path = paths[i]
                     mid = math.radians(-90 + (i + 0.5) * step)
 
+                    bg_col = _safe_color(theme.get("background"), "#0B0C10")
+                    is_light = bg_col.lightness() > 140
+                    depth_col = QColor("#FFFFFF") if is_light else QColor("#000000")
+
                     grad = QLinearGradient(0, 0, self.SIZE, self.SIZE)
-                    grad.setColorAt(0.0, _mix(_mix(surface, QColor("#000000"), 0.10), accent, 0.24 * t))
-                    grad.setColorAt(1.0, _mix(surface, QColor("#000000"), 0.38 - 0.10 * t))
+                    base_a = _mix(surface, bg_col, 0.20) if is_light else _mix(surface, depth_col, 0.08)
+                    base_b = _mix(surface, bg_col, 0.45) if is_light else _mix(surface, depth_col, 0.28 - 0.08 * t)
+                    grad.setColorAt(0.0, _mix(base_a, accent, (0.20 if is_light else 0.28) * t))
+                    grad.setColorAt(1.0, _mix(base_b, accent, (0.08 if is_light else 0.10) * t))
                     p.setBrush(grad)
-                    edge = QColor(accent.red(), accent.green(), accent.blue(), int(95 + 130 * t))
-                    p.setPen(QPen(edge, 1.15 + 0.55 * t))
+                    edge = QColor(accent.red(), accent.green(), accent.blue(), int((65 if is_light else 85) + 150 * t))
+                    p.setPen(QPen(edge, 1.1 + 0.6 * t))
                     p.drawPath(path)
 
                     if t > 0.02:
-                        halo = QRadialGradient(float(c + math.cos(mid) * 82),
-                                               float(c + math.sin(mid) * 82), 76)
-                        halo.setColorAt(0, QColor(accent.red(), accent.green(), accent.blue(), int(70 * t)))
+                        halo = QRadialGradient(float(c + math.cos(mid) * 86),
+                                               float(c + math.sin(mid) * 86), 82)
+                        halo.setColorAt(0, QColor(accent.red(), accent.green(), accent.blue(), int((55 if is_light else 78) * t)))
                         halo.setColorAt(1, QColor(accent.red(), accent.green(), accent.blue(), 0))
                         p.save()
                         p.setClipPath(path)
@@ -1334,10 +1711,10 @@ class RadialMenu(QWidget):
                         p.drawEllipse(c - self.OUTER, c - self.OUTER, self.OUTER * 2, self.OUTER * 2)
                         p.restore()
                         p.setBrush(grad)
-                        p.setPen(QPen(edge, 1.15 + 0.55 * t))
+                        p.setPen(QPen(edge, 1.1 + 0.6 * t))
                         p.drawPath(path)
 
-                    r = 94 + 4 * t
+                    r = 95 + 4 * t
                     x = c + math.cos(mid) * r
                     y = c + math.sin(mid) * r
                     icon_rect = QRect(int(x - 27), int(y - 31), 54, 38)
@@ -1345,25 +1722,29 @@ class RadialMenu(QWidget):
                     p.setPen(_mix(_mix(text_color, surface, 0.25), text_color, t))
                     p.setFont(self._font_icon_active if t > 0.5 else self._font_icon)
                     p.drawText(icon_rect, Qt.AlignCenter, item.get("icon", "•"))
-                    p.setPen(_mix(_mix(text_color, surface, 0.40),
-                                  _mix(accent, QColor("#FFFFFF"), 0.35), t))
+                    active_label = accent if is_light else _mix(accent, QColor("#FFFFFF"), 0.42)
+                    p.setPen(_mix(_mix(text_color, surface, 0.35), active_label, t))
                     p.setFont(self._font_label)
                     p.drawText(label_rect, Qt.AlignHCenter | Qt.AlignTop, item.get("name", "Раздел"))
 
+            bg_col = _safe_color(theme.get("background"), "#0B0C10")
+            is_light = bg_col.lightness() > 140
             p.setBrush(Qt.NoBrush)
-            p.setPen(QPen(QColor(accent.red(), accent.green(), accent.blue(), 60), 1.0))
+            p.setPen(QPen(QColor(accent.red(), accent.green(), accent.blue(), 70), 1.0))
             p.drawEllipse(c - self.OUTER - 3, c - self.OUTER - 3, (self.OUTER + 3) * 2, (self.OUTER + 3) * 2)
             p.setPen(Qt.NoPen)
-            p.setBrush(QColor(accent.red(), accent.green(), accent.blue(), 225))
+            p.setBrush(QColor(accent.red(), accent.green(), accent.blue(), 230))
             p.drawEllipse(c - 3, c - self.OUTER - 5, 6, 6)
 
-            hub = _mix(surface, QColor("#000000"), 0.55)
-            hub.setAlpha(252)
+            hub_base = _mix(surface, QColor("#FFFFFF"), 0.35) if is_light else _mix(surface, QColor("#000000"), 0.42)
+            hub = QRadialGradient(c, c - 14, 60)
+            hub.setColorAt(0.0, _mix(hub_base, accent, 0.14))
+            hub.setColorAt(1.0, hub_base)
             p.setBrush(hub)
-            p.setPen(QPen(QColor(accent.red(), accent.green(), accent.blue(), 150), 1.4))
+            p.setPen(QPen(QColor(accent.red(), accent.green(), accent.blue(), 165), 1.5))
             p.drawEllipse(c - 47, c - 47, 94, 94)
             p.setBrush(Qt.NoBrush)
-            p.setPen(QPen(QColor(accent.red(), accent.green(), accent.blue(), 120), 1.0))
+            p.setPen(QPen(QColor(accent.red(), accent.green(), accent.blue(), 95), 1.0))
             p.drawEllipse(c - 40, c - 40, 80, 80)
             p.setPen(text_color)
             p.setFont(self._font_title)
@@ -1420,6 +1801,7 @@ class HotkeyCapture(QLineEdit):
         self.setFocusPolicy(Qt.StrongFocus)
         self._armed = False
         self._hotkey_value = value or ""
+        self._previous_value = self._hotkey_value
         self.setCursor(Qt.PointingHandCursor)
         self.setPlaceholderText("Нажмите, чтобы назначить комбинацию")
         self.setToolTip("Нажмите на поле: старый бинд будет очищен. Затем нажмите новую комбинацию.")
@@ -1521,6 +1903,8 @@ class HotkeyCapture(QLineEdit):
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
             self.setFocus(Qt.MouseFocusReason)
+            if not self._armed:
+                self._previous_value = self._hotkey_value
             self._armed = True
             self._hotkey_value = ""
             self.clear()
@@ -1530,6 +1914,9 @@ class HotkeyCapture(QLineEdit):
         super().mousePressEvent(event)
 
     def focusOutEvent(self, event):
+        if self._armed and not self._hotkey_value and self._previous_value:
+            self._hotkey_value = self._previous_value
+            self.setText(self._format_value(self._hotkey_value))
         self._armed = False
         self.setPlaceholderText("Нажмите, чтобы назначить комбинацию")
         super().focusOutEvent(event)
@@ -1561,6 +1948,7 @@ class HotkeyCapture(QLineEdit):
             return
         token = self._token_from_vk(vk)
         self._hotkey_value = "+".join(parts + [token])
+        self._previous_value = self._hotkey_value
         self.setText(self._format_value(self._hotkey_value))
         self._armed = False
         self.setPlaceholderText("Нажмите, чтобы переназначить")
@@ -1571,40 +1959,26 @@ class HotkeyCapture(QLineEdit):
 
 
 class GarlandWidget(QWidget):
-    """Subtle festive garland used as a thin decorative header separator."""
+    """Sleek minimal ambient accent line at the top of the workspace."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setFixedHeight(44)
+        self.setFixedHeight(16)
         self.setAttribute(Qt.WA_TranslucentBackground)
 
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        w, h = self.width(), self.height()
-        p.setPen(QPen(QColor(108, 92, 124, 145), 1.2))
-        path = QPainterPath()
-        path.moveTo(0, 5)
-        path.cubicTo(w * 0.25, 31, w * 0.70, 31, w, 5)
-        p.drawPath(path)
-        colors = [QColor("#F47B20"), QColor("#62A7E8"), QColor("#D85D78"),
-                  QColor("#65B982"), QColor("#E8C36A")]
-        count = max(8, w // 44)
-        for i in range(count):
-            x = int((i + 0.5) * w / count)
-            t = x / max(1, w)
-            y = int(5 + 26 * (4 * t * (1 - t)))
-            color = colors[i % len(colors)]
-            glow = QRadialGradient(x, y + 7, 12)
-            glow.setColorAt(0, QColor(color.red(), color.green(), color.blue(), 70))
-            glow.setColorAt(1, QColor(color.red(), color.green(), color.blue(), 0))
-            p.setPen(Qt.NoPen)
-            p.setBrush(glow)
-            p.drawEllipse(x - 12, y - 5, 24, 24)
-            p.setBrush(color)
-            p.drawRoundedRect(x - 2.7, y, 5.4, 11, 2, 2)
-            p.setBrush(QColor(255, 255, 255, 130))
-            p.drawEllipse(x - 1.2, y + 1, 2, 2)
+        w = self.width()
+        accent = _safe_color(CURRENT_THEME.get("accent"), "#F47B20")
+        line = QLinearGradient(0, 0, w, 0)
+        line.setColorAt(0.0, QColor(accent.red(), accent.green(), accent.blue(), 0))
+        line.setColorAt(0.25, QColor(accent.red(), accent.green(), accent.blue(), 110))
+        line.setColorAt(0.55, QColor(accent.red(), accent.green(), accent.blue(), 180))
+        line.setColorAt(1.0, QColor(accent.red(), accent.green(), accent.blue(), 0))
+        p.setPen(Qt.NoPen)
+        p.setBrush(line)
+        p.drawRoundedRect(0, 7, w, 2, 1, 1)
         p.end()
 
 
@@ -1684,7 +2058,7 @@ class Toast(QFrame):
                   max(16, parent.height() - self.height() - 26))
 
 class SectionCard(QFrame):
-    """Grid card for a quick-access section."""
+    """Modern glass-style quick-access card with vector icon and smooth hover glow."""
 
     activated = Signal(str)
 
@@ -1695,17 +2069,26 @@ class SectionCard(QFrame):
         self.setMinimumHeight(int(height))
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         self.kind = item.get("kind", "")
+        self._hover_t = 0.0
+        self._hover_anim = QPropertyAnimation(self, b"hoverT", self)
+        self._hover_anim.setDuration(170)
+        self._hover_anim.setEasingCurve(QEasingCurve.OutCubic)
+
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(18, 16, 18, 16)
+        lay.setContentsMargins(20, 18, 20, 18)
         lay.setSpacing(8)
 
         top = QHBoxLayout()
-        top.setSpacing(8)
-        icon = QLabel(item.get("icon", "•"))
-        icon.setObjectName("cardIcon")
-        icon.setFixedSize(38, 38)
-        icon.setAlignment(Qt.AlignCenter)
-        top.addWidget(icon)
+        top.setSpacing(10)
+        icon_chip = QFrame()
+        icon_chip.setObjectName("cardIcon")
+        icon_chip.setFixedSize(42, 42)
+        chip_lay = QVBoxLayout(icon_chip)
+        chip_lay.setContentsMargins(0, 0, 0, 0)
+        chip_lay.setAlignment(Qt.AlignCenter)
+        self._icon = VectorIcon(self.kind, size=22, stroke=1.9)
+        chip_lay.addWidget(self._icon)
+        top.addWidget(icon_chip)
         top.addStretch()
         badge = QLabel("АКТИВНО" if item.get("enabled", True) else "СКРЫТО")
         badge.setObjectName("cardBadge" if item.get("enabled", True) else "cardBadgeOff")
@@ -1717,9 +2100,86 @@ class SectionCard(QFrame):
         name.setObjectName("cardTitle")
         lay.addWidget(name)
 
+        meta_row = QHBoxLayout()
         value = QLabel(value_text)
         value.setObjectName("cardValue")
-        lay.addWidget(value)
+        meta_row.addWidget(value, 1)
+        self._arrow = QLabel("↗")
+        self._arrow.setObjectName("cardArrow")
+        meta_row.addWidget(self._arrow)
+        lay.addLayout(meta_row)
+
+    def get_hover_t(self):
+        return self._hover_t
+
+    def set_hover_t(self, val):
+        self._hover_t = float(val)
+        self.update()
+
+    hoverT = Property(float, get_hover_t, set_hover_t)
+
+    def enterEvent(self, event):
+        self._hover_anim.stop()
+        self._hover_anim.setStartValue(self._hover_t)
+        self._hover_anim.setEndValue(1.0)
+        self._hover_anim.start()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self._hover_anim.stop()
+        self._hover_anim.setStartValue(self._hover_t)
+        self._hover_anim.setEndValue(0.0)
+        self._hover_anim.start()
+        super().leaveEvent(event)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        t = self._hover_t
+        rect = self.rect().adjusted(1, 1, -1, -1)
+        radius = max(4, round(16 * max(0.0, float(CURRENT_THEME.get("radius", 14)) / 14.0)))
+        bg = _safe_color(CURRENT_THEME.get("background"), "#0B0C10")
+        surface = _safe_color(CURRENT_THEME.get("surface"), "#13151B")
+        surface_alt = _safe_color(CURRENT_THEME.get("surface_alt"), "#191C24")
+        border = _safe_color(CURRENT_THEME.get("border"), "#262A36")
+        accent = _safe_color(CURRENT_THEME.get("accent"), "#F47B20")
+        is_light = bg.lightness() > 140
+
+        grad = QLinearGradient(rect.left(), rect.top(), rect.right(), rect.bottom())
+        c_top = _mix(surface_alt, accent, (0.04 if is_light else 0.09) * t)
+        c_bot = _mix(surface, bg, 0.22 if not is_light else 0.06)
+        if is_light:
+            c_top = _mix(QColor("#FFFFFF"), accent, 0.05 * t)
+        grad.setColorAt(0.0, c_top)
+        grad.setColorAt(1.0, c_bot)
+
+        clip = QPainterPath()
+        clip.addRoundedRect(rect, radius, radius)
+        p.fillPath(clip, grad)
+
+        # Subtle corner accent bloom on hover
+        if t > 0.02:
+            bloom = QRadialGradient(rect.left() + 28, rect.top() + 28, 120)
+            bloom.setColorAt(0.0, QColor(accent.red(), accent.green(), accent.blue(), int((26 if is_light else 42) * t)))
+            bloom.setColorAt(1.0, QColor(accent.red(), accent.green(), accent.blue(), 0))
+            p.save()
+            p.setClipPath(clip)
+            p.fillRect(rect, bloom)
+            p.restore()
+
+        # Crisp border + glass top highlight
+        bd_color = _mix(border, accent, 0.65 * t)
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(bd_color, 1.0 + 0.35 * t))
+        p.drawRoundedRect(rect, radius, radius)
+        if not is_light:
+            p.setPen(QPen(QColor(255, 255, 255, int(18 + 20 * t)), 1.0))
+            p.drawLine(rect.left() + radius, rect.top() + 1, rect.right() - radius, rect.top() + 1)
+
+        if hasattr(self, "_icon"):
+            icon_col = accent if t > 0.3 else _mix(accent, QColor("#FFFFFF"), 0.22 if not is_light else 0.0)
+            self._icon.set_color(icon_col)
+        p.end()
 
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
@@ -1985,6 +2445,113 @@ class InlineColorPicker(QFrame):
 
     def color(self):
         return self._color
+
+
+class ThemePresetCard(QFrame):
+    """Compact visual preview card for one-click theme presets."""
+
+    selected = Signal(dict)
+
+    def __init__(self, preset, active=False, parent=None):
+        super().__init__(parent)
+        self.preset = preset
+        self.preset_id = preset["id"]
+        self._active = bool(active)
+        self.setObjectName("presetCard")
+        self.setProperty("active", self._active)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setMinimumHeight(104)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+
+        t = preset["theme"]
+        accent = t["accent"]
+        bg = t["background"]
+        surface = t["surface"]
+        border = t["border"]
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(12, 10, 12, 10)
+        lay.setSpacing(7)
+
+        # Mini wireframe preview of the ATLAS window in this palette
+        preview = QFrame()
+        preview.setFixedHeight(42)
+        preview.setStyleSheet(
+            f"QFrame {{ background: {bg}; border: 1px solid {border}; border-radius: 8px; }}"
+        )
+        pl = QHBoxLayout(preview)
+        pl.setContentsMargins(0, 0, 0, 0)
+        pl.setSpacing(0)
+
+        mini_side = QFrame()
+        mini_side.setFixedWidth(26)
+        mini_side.setStyleSheet(
+            f"background: {t['sidebar']}; border-right: 1px solid {border}; "
+            f"border-top-left-radius: 7px; border-bottom-left-radius: 7px;"
+        )
+        msl = QVBoxLayout(mini_side)
+        msl.setContentsMargins(5, 6, 5, 6)
+        msl.setSpacing(4)
+        d_top = QLabel()
+        d_top.setFixedSize(14, 5)
+        d_top.setStyleSheet(f"background: {accent}; border-radius: 2px; border: none;")
+        msl.addWidget(d_top)
+        for _ in range(2):
+            ln = QLabel()
+            ln.setFixedSize(14, 3)
+            ln.setStyleSheet(f"background: {border}; border-radius: 1px; border: none;")
+            msl.addWidget(ln)
+        msl.addStretch()
+        pl.addWidget(mini_side)
+
+        mini_body = QVBoxLayout()
+        mini_body.setContentsMargins(7, 7, 7, 7)
+        mini_body.setSpacing(5)
+        hero = QLabel()
+        hero.setFixedHeight(10)
+        hero.setStyleSheet(f"background: {surface}; border: 1px solid {border}; border-radius: 3px;")
+        mini_body.addWidget(hero)
+        row_cards = QHBoxLayout()
+        row_cards.setSpacing(4)
+        c1 = QLabel()
+        c1.setFixedHeight(12)
+        c1.setStyleSheet(f"background: {t['surface_alt']}; border: 1px solid {border}; border-radius: 3px;")
+        c2 = QLabel()
+        c2.setFixedSize(26, 12)
+        c2.setStyleSheet(f"background: {accent}; border-radius: 3px; border: none;")
+        row_cards.addWidget(c1, 1)
+        row_cards.addWidget(c2)
+        mini_body.addLayout(row_cards)
+        pl.addLayout(mini_body, 1)
+        lay.addWidget(preview)
+
+        head = QHBoxLayout()
+        head.setSpacing(4)
+        name = QLabel(preset["name"])
+        name.setObjectName("presetTitle")
+        head.addWidget(name)
+        head.addStretch()
+        self.check = QLabel("●" if self._active else "")
+        self.check.setObjectName("presetCheck")
+        self.check.setStyleSheet(f"color: {accent}; font-size: 9pt;")
+        head.addWidget(self.check)
+        lay.addLayout(head)
+
+        sub = QLabel(preset["subtitle"])
+        sub.setObjectName("presetSub")
+        lay.addWidget(sub)
+
+    def set_active(self, active):
+        self._active = bool(active)
+        self.setProperty("active", self._active)
+        self.check.setText("●" if self._active else "")
+        self.style().unpolish(self)
+        self.style().polish(self)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self.selected.emit(self.preset)
+        super().mousePressEvent(event)
 
 
 class ColorRow(QFrame):
@@ -2332,10 +2899,18 @@ class NotesDialog(AnimatedDialog):
         notify = self.notify_switch.isChecked()
         due = self.due_edit.dateTime().toSecsSinceEpoch()
         if self.current_id:
+            disk_notes = load_notes()
+            disk_note = next((n for n in disk_notes if n.get("id") == self.current_id), None)
             note = next((n for n in self.notes if n.get("id") == self.current_id), None)
             if note is None:
                 return
-            note.update({"text": text, "notify": notify, "due": due, "sent": False})
+            # Reset `sent` only when schedule or notification flag changed
+            keep_sent = bool(disk_note.get("sent")) if (
+                disk_note is not None
+                and disk_note.get("due") == due
+                and bool(disk_note.get("notify")) == bool(notify)
+            ) else False
+            note.update({"text": text, "notify": notify, "due": due, "sent": keep_sent})
         else:
             self.notes.append({
                 "id": uuid.uuid4().hex,
@@ -2412,9 +2987,15 @@ class Dashboard(AnimatedDialog):
         side.setContentsMargins(18, 24, 18, 18)
         side.setSpacing(8)
 
-        self.brand_label = QLabel("◈  ATLAS")
+        brand_row = QHBoxLayout()
+        brand_row.setSpacing(10)
+        self.brand_icon = VectorIcon("brand", size=26, stroke=2.0)
+        brand_row.addWidget(self.brand_icon, 0, Qt.AlignVCenter)
+        self.brand_label = QLabel("ATLAS")
         self.brand_label.setObjectName("brand")
-        side.addWidget(self.brand_label)
+        brand_row.addWidget(self.brand_label, 0, Qt.AlignVCenter)
+        brand_row.addStretch()
+        side.addLayout(brand_row)
         self.subbrand_label = QLabel("DESKTOP WORKSPACE")
         self.subbrand_label.setObjectName("eyebrow")
         side.addWidget(self.subbrand_label)
@@ -2583,6 +3164,39 @@ class Dashboard(AnimatedDialog):
         hc.addWidget(hk_hint)
         il.addWidget(hotkey_card)
 
+        # --- Theme Presets ---
+        presets_card = QFrame()
+        presets_card.setObjectName("surfaceCard")
+        pc = QVBoxLayout(presets_card)
+        pc.setContentsMargins(20, 18, 20, 18)
+        pc.setSpacing(12)
+        presets_head = QHBoxLayout()
+        presets_title = QLabel("Пресеты тем")
+        presets_title.setObjectName("sectionTitle")
+        presets_head.addWidget(presets_title)
+        presets_head.addStretch()
+        self.preset_badge = QLabel("Своя тема")
+        self.preset_badge.setObjectName("pill")
+        presets_head.addWidget(self.preset_badge)
+        pc.addLayout(presets_head)
+        presets_desc = QLabel("Готовые гармоничные палитры — нажмите на карточку, чтобы примерить сразу. Любой цвет ниже можно подстроить вручную.")
+        presets_desc.setObjectName("muted")
+        presets_desc.setWordWrap(True)
+        pc.addWidget(presets_desc)
+
+        presets_grid = QGridLayout()
+        presets_grid.setSpacing(10)
+        self.preset_cards = {}
+        for idx, preset in enumerate(THEME_PRESETS):
+            card = ThemePresetCard(preset, active=False)
+            card.selected.connect(self._apply_preset)
+            presets_grid.addWidget(card, idx // 4, idx % 4)
+            self.preset_cards[preset["id"]] = card
+        for col in range(4):
+            presets_grid.setColumnStretch(col, 1)
+        pc.addLayout(presets_grid)
+        il.addWidget(presets_card)
+
         # --- Colours ---
         colors_card = QFrame()
         colors_card.setObjectName("surfaceCard")
@@ -2614,6 +3228,7 @@ class Dashboard(AnimatedDialog):
         self.picker.colorChanged.connect(self._on_picker_color)
         self.picker.finished.connect(self._close_picker)
         il.addWidget(colors_card)
+        self._sync_preset_highlight()
 
         # --- Sizes ---
         size_card = QFrame()
@@ -2749,18 +3364,20 @@ class Dashboard(AnimatedDialog):
         lc.addWidget(self.storage_list, 1)
         sl.addWidget(list_card, 1)
 
-        pages = [("Обзор", "⌂", general),
-                 ("Хранилище", "▤", storage_page),
-                 ("Настройки", "⚙", settings_page)]
-        for index, (label, icon, page) in enumerate(pages):
-            button = QPushButton(f"{icon}    {label}")
+        pages = [("Обзор", "home", general),
+                 ("Хранилище", "storage", storage_page),
+                 ("Настройки", "settings", settings_page)]
+        for index, (label, icon_kind, page) in enumerate(pages):
+            button = QPushButton(f"  {label}")
             button.setObjectName("navButton")
+            button.setIconSize(QSize(18, 18))
             button.setCheckable(True)
             button.clicked.connect(lambda checked=False, i=index: self.select_page(i))
             side.addWidget(button)
             self.nav_buttons.append(button)
-            self._nav_meta.append((icon, label))
+            self._nav_meta.append((icon_kind, label))
             self.pages.addWidget(page)
+        self._refresh_nav_icons()
 
 
         side.addStretch()
@@ -2773,8 +3390,7 @@ class Dashboard(AnimatedDialog):
         shell.addWidget(self.sidebar)
 
         # ---------------- Main content ----------------
-        content = QWidget()
-        content.setObjectName("mainContent")
+        content = AmbientCanvas()
         cr = QVBoxLayout(content)
         cr.setContentsMargins(26, 0, 26, 20)
         cr.setSpacing(14)
@@ -3008,24 +3624,24 @@ class Dashboard(AnimatedDialog):
         if compact != self._compact_state:
             self._compact_state = compact
             if compact:
-                self.brand_label.setText("◈")
+                self.brand_label.hide()
                 self.subbrand_label.hide()
                 self.nav_caption.hide()
                 self.side_status.hide()
                 self.side_version.hide()
                 for index, button in enumerate(self.nav_buttons):
-                    icon, label = self._nav_meta[index]
-                    button.setText(icon)
+                    _, label = self._nav_meta[index]
+                    button.setText("")
                     button.setToolTip(label)
             else:
-                self.brand_label.setText("◈  ATLAS")
+                self.brand_label.show()
                 self.subbrand_label.show()
                 self.nav_caption.show()
                 self.side_status.show()
                 self.side_version.show()
                 for index, button in enumerate(self.nav_buttons):
-                    icon, label = self._nav_meta[index]
-                    button.setText(f"{icon}    {label}")
+                    _, label = self._nav_meta[index]
+                    button.setText(f"  {label}")
                     button.setToolTip("")
 
         self.stats_widget.setVisible(width >= 880)
@@ -3097,6 +3713,38 @@ class Dashboard(AnimatedDialog):
     def _emit_theme(self):
         self.themePreview.emit(dict(self.theme))
 
+    def _detect_preset(self):
+        color_keys = [k for k, _ in COLOR_FIELDS]
+        for preset in THEME_PRESETS:
+            pt = preset["theme"]
+            if all(str(self.theme.get(k, "")).lower() == str(pt.get(k, "")).lower() for k in color_keys):
+                return preset
+        return None
+
+    def _sync_preset_highlight(self):
+        if not hasattr(self, "preset_cards"):
+            return
+        matched = self._detect_preset()
+        matched_id = matched["id"] if matched else None
+        for pid, card in self.preset_cards.items():
+            card.set_active(pid == matched_id)
+        if hasattr(self, "preset_badge"):
+            self.preset_badge.setText(matched["name"] if matched else "Своя тема")
+
+    def _apply_preset(self, preset):
+        for key, value in preset["theme"].items():
+            self.theme[key] = value
+        for key, row in self.color_rows.items():
+            row.set_value(self.theme.get(key, DEFAULT_THEME[key]))
+        if self._active_key and self.picker.isVisible():
+            row = self.color_rows.get(self._active_key)
+            if row is not None:
+                self.picker.set_color(_safe_color(row.resolved()))
+        self.summary_accent.setText(str(self.theme.get("accent", "")).upper())
+        self._sync_preset_highlight()
+        self._mark_dirty()
+        self._emit_theme()
+
     def _on_color_changed(self, key, value):
         if key not in self.theme:
             return
@@ -3106,6 +3754,7 @@ class Dashboard(AnimatedDialog):
             if row is not None:
                 row.set_value("auto")
         self.summary_accent.setText(str(self.theme.get("accent", "")).upper())
+        self._sync_preset_highlight()
         self._mark_dirty()
         self._emit_theme()
 
@@ -3133,6 +3782,7 @@ class Dashboard(AnimatedDialog):
             if btn_row is not None:
                 btn_row.set_value("auto")
         self.summary_accent.setText(str(self.theme.get("accent", "")).upper())
+        self._sync_preset_highlight()
         self._mark_dirty()
         self._emit_theme()
 
@@ -3154,10 +3804,23 @@ class Dashboard(AnimatedDialog):
             widget.setMinimumHeight(height)
         self._relayout()
 
+    def _refresh_nav_icons(self):
+        if not hasattr(self, "nav_buttons"):
+            return
+        accent = self.theme.get("accent", "#F47B20")
+        muted = self.theme.get("text_muted", "#9BA3B4")
+        active_idx = self.pages.currentIndex() if hasattr(self, "pages") else 0
+        for i, button in enumerate(self.nav_buttons):
+            icon_kind, _ = self._nav_meta[i]
+            button.setIcon(make_nav_icon(icon_kind, accent if i == active_idx else muted, size=18))
+        if hasattr(self, "brand_icon"):
+            self.brand_icon.set_color(accent)
+
     def select_page(self, index):
         self.pages.setCurrentIndex(index)
         for i, button in enumerate(self.nav_buttons):
             button.setChecked(i == index)
+        self._refresh_nav_icons()
         self._fade_page(self.pages.currentWidget())
 
     def _fade_page(self, widget):
@@ -3335,7 +3998,7 @@ class AtlasApp(QObject):
         menu = QMenu()
         open_action = QAction("Открыть", menu)
         open_action.triggered.connect(self.open_dashboard)
-        exit_action = QAction("Exit", menu)
+        exit_action = QAction("Выход", menu)
         exit_action.triggered.connect(self.exit_app)
         menu.addAction(open_action)
         menu.addSeparator()
@@ -3353,6 +4016,9 @@ class AtlasApp(QObject):
             log_error("System tray is unavailable; opening dashboard as fallback.")
             QTimer.singleShot(300, self.open_dashboard)
 
+        self.webview = AtlasWebViewServer(self)
+        self.webview.signals.themeUpdated.connect(self.apply_config)
+        self.webview.signals.radialRequested.connect(self.toggle_radial)
         self._wait_for_previous_instance()
         self.register_hotkey()
         QTimer.singleShot(1500, self.check_updates)
@@ -3435,22 +4101,28 @@ class AtlasApp(QObject):
                              "Ctrl, Alt, Shift или Win. Например: Ctrl+G.")
         return mods, key
 
-    def register_hotkey(self, attempt=0):
+    def register_hotkey(self, attempt=0, gen=None):
+        if attempt == 0:
+            self._hotkey_gen = getattr(self, "_hotkey_gen", 0) + 1
+            gen = self._hotkey_gen
+        elif gen is not None and gen != getattr(self, "_hotkey_gen", 0):
+            return
+        value = (self.config.get("hotkey") or "ctrl+space").strip().lower()
         try:
             ctypes.windll.user32.UnregisterHotKey(None, 1)
         except Exception:
             pass
-        value = self.config.get("hotkey", "ctrl+space")
         try:
             mods, key = self.parse_hotkey(value)
             if ctypes.windll.user32.RegisterHotKey(None, 1, mods, key):
+                self._active_hotkey = value
                 if getattr(self, "tray", None) is not None:
                     self.tray.setToolTip("ATLAS · " + HotkeyCapture._format_value(value))
                 log_error(f"Hotkey registered: {value}")
                 return
             if attempt < 8:
                 log_error(f"Hotkey busy, retry {attempt + 1}")
-                QTimer.singleShot(400, lambda: self.register_hotkey(attempt + 1))
+                QTimer.singleShot(400, lambda g=gen, a=attempt + 1: self.register_hotkey(a, g))
                 return
             raise OSError("Windows не зарегистрировала комбинацию: она может быть занята.")
         except Exception as exc:
@@ -3483,10 +4155,6 @@ class AtlasApp(QObject):
             if manual and self.dashboard is not None:
                 self.dashboard.show_toast("Обновлений нет")
             return
-        if info.get("commit"):
-            self.config["update_commit"] = info["commit"]
-            save_config(self.config)
-
         if self.update_dialog is not None:
             try:
                 self.update_dialog.close()
@@ -3532,6 +4200,17 @@ class AtlasApp(QObject):
         dialog.activateWindow()
 
     def open_section(self, kind):
+        page_map = {
+            "converter": "converter",
+            "storage": "storage",
+            "notes": "notes",
+            "dashboard": "settings",
+            "overview": "overview",
+        }
+        if kind in page_map and self.webview.open_window(page_map[kind]):
+            if self.radial.isVisible():
+                self.radial.fade_close()
+            return
         if kind == "converter":
             if self.converter is None:
                 self.converter = ConverterDialog()
@@ -3551,6 +4230,10 @@ class AtlasApp(QObject):
             self._show_dialog(self.notes)
 
     def open_dashboard(self):
+        if self.webview.open_window("overview"):
+            if self.radial.isVisible():
+                self.radial.fade_close()
+            return
         if self.dashboard is not None and self.dashboard.isVisible():
             self.dashboard.raise_()
             self.dashboard.activateWindow()
@@ -3570,7 +4253,14 @@ class AtlasApp(QObject):
     def _flush_style(self):
         if self._pending_theme is None:
             return
-        apply_style(self.app, self._pending_theme)
+        theme = self._pending_theme
+        apply_style(self.app, theme)
+        for dlg in (self.dashboard, self.converter, self.storage, self.notes):
+            if dlg is not None and dlg.isVisible():
+                apply_dwm_chrome(dlg, theme)
+                dlg.update()
+        if self.dashboard is not None and hasattr(self.dashboard, "_refresh_nav_icons"):
+            self.dashboard._refresh_nav_icons()
         self._pending_theme = None
 
     def _open_from_dashboard(self, kind):
@@ -3585,9 +4275,15 @@ class AtlasApp(QObject):
         self.radial.update()
         apply_style(self.app, theme_of(config))
         self.tray.setIcon(make_icon(theme_of(config)["accent"]))
-        self.register_hotkey()
+        new_hotkey = (config.get("hotkey") or "ctrl+space").strip().lower()
+        if new_hotkey != getattr(self, "_active_hotkey", None):
+            self.register_hotkey()
 
     def exit_app(self):
+        try:
+            self.webview.stop()
+        except Exception:
+            pass
         try:
             ctypes.windll.user32.UnregisterHotKey(None, 1)
         except Exception:
@@ -3617,47 +4313,79 @@ def _contrast_text(color):
 
 
 def build_palette(theme):
-    """Derive every tint the stylesheet needs from the theme colours."""
+    """Derive every tint the stylesheet needs from the theme colours (dark & light aware)."""
     accent = _safe_color(theme.get("accent"))
-    bg = _safe_color(theme.get("background"), "#07060B")
-    surface = _safe_color(theme.get("surface"), "#141019")
-    surface_alt = _safe_color(theme.get("surface_alt"), "#171320")
-    sidebar = _safe_color(theme.get("sidebar"), "#100D18")
-    border = _safe_color(theme.get("border"), "#2A2236")
-    text = _safe_color(theme.get("text"), "#E9E4F0")
-    muted = _safe_color(theme.get("text_muted"), "#948BA0")
-    dim = _safe_color(theme.get("text_dim"), "#7C7288")
+    bg = _safe_color(theme.get("background"), "#0B0C10")
+    surface = _safe_color(theme.get("surface"), "#13151B")
+    surface_alt = _safe_color(theme.get("surface_alt"), "#191C24")
+    sidebar = _safe_color(theme.get("sidebar"), "#0F1116")
+    border = _safe_color(theme.get("border"), "#262A36")
+    text = _safe_color(theme.get("text"), "#F1F3F7")
+    muted = _safe_color(theme.get("text_muted"), "#9BA3B4")
+    dim = _safe_color(theme.get("text_dim"), "#6E7687")
     white = QColor("#FFFFFF")
     black = QColor("#000000")
+    is_light = bg.lightness() > 140
+
     raw_button_text = theme.get("button_text", "auto")
     if str(raw_button_text).lower() in ("auto", "", "none"):
         button_text = _contrast_text(accent)
     else:
         button_text = _safe_color(raw_button_text, "#FFFFFF").name()
+
+    badge_ok_fg = "#15803D" if is_light else "#6EE7B7"
+    badge_ok_bg = _mix(QColor("#22C55E"), surface, 0.87).name()
+    badge_ok_bd = _mix(QColor("#22C55E"), surface, 0.68).name()
+    input_bg = _mix(surface, white, 0.35).name() if is_light else _mix(bg, black, 0.18).name()
+    input_focus = _mix(surface, white, 0.50).name() if is_light else _mix(surface_alt, accent, 0.08).name()
+    surface_end = _mix(surface, bg, 0.42).name()
+    card_top = _mix(surface_alt, white, 0.04 if not is_light else 0.65).name()
+    card_bottom = _mix(surface, bg, 0.25 if not is_light else 0.12).name()
+    card_hover_top = _mix(surface_alt, accent, 0.09).name()
+    card_hover_bottom = _mix(surface, accent, 0.04).name()
+    balance_top = _mix(surface_alt, accent, 0.14 if is_light else 0.12).name()
+    balance_bottom = _mix(surface, bg, 0.30 if not is_light else 0.18).name()
+    nav_hover = _mix(sidebar, text, 0.06).name()
+    scroll_handle = _mix(border, muted, 0.30).name()
+
     return {
         "accent": accent.name(),
         "button_text": button_text,
-        "accent_hover": _mix(accent, white, 0.20).name(),
-        "accent_press": _mix(accent, black, 0.20).name(),
-        "accent_text": _mix(accent, white, 0.38).name(),
-        "accent_soft": _mix(accent, surface, 0.84).name(),
-        "accent_soft_hover": _mix(accent, surface, 0.72).name(),
-        "accent_border": _mix(accent, bg, 0.58).name(),
-        "accent_border_soft": _mix(accent, bg, 0.76).name(),
-        "accent_dim": _mix(accent, bg, 0.30).name(),
-        "accent_selection": _mix(accent, bg, 0.45).name(),
+        "accent_hover": _mix(accent, white if not is_light else black, 0.14).name(),
+        "accent_press": _mix(accent, black, 0.22).name(),
+        "accent_text": _mix(accent, black, 0.18).name() if is_light else _mix(accent, white, 0.32).name(),
+        "accent_soft": _mix(accent, surface, 0.88 if is_light else 0.84).name(),
+        "accent_soft_hover": _mix(accent, surface, 0.80 if is_light else 0.74).name(),
+        "accent_border": _mix(accent, border, 0.42).name(),
+        "accent_border_soft": _mix(accent, border, 0.62).name(),
+        "accent_dim": _mix(accent, bg, 0.22).name(),
+        "accent_selection": _mix(accent, surface, 0.68).name(),
         "bg": bg.name(),
         "surface": surface.name(),
         "surface_alt": surface_alt.name(),
-        "surface_hover": _mix(surface_alt, white, 0.06).name(),
+        "surface_end": surface_end,
+        "surface_hover": _mix(surface_alt, text, 0.06).name(),
+        "card_top": card_top,
+        "card_bottom": card_bottom,
+        "card_hover_top": card_hover_top,
+        "card_hover_bottom": card_hover_bottom,
+        "balance_top": balance_top,
+        "balance_bottom": balance_bottom,
         "sidebar": sidebar.name(),
+        "nav_hover": nav_hover,
         "border": border.name(),
-        "border_soft": _mix(border, bg, 0.45).name(),
+        "border_soft": _mix(border, bg, 0.40).name(),
+        "input_bg": input_bg,
+        "input_focus": input_focus,
         "text": text.name(),
         "text_muted": muted.name(),
         "text_dim": dim.name(),
-        "text_soft": _mix(text, bg, 0.35).name(),
-        "font": str(theme.get("font_family", "Segoe UI")).replace("'", ""),
+        "text_soft": _mix(text, bg, 0.28).name(),
+        "badge_ok_fg": badge_ok_fg,
+        "badge_ok_bg": badge_ok_bg,
+        "badge_ok_bd": badge_ok_bd,
+        "scroll_handle": scroll_handle,
+        "font": _pick_modern_font(str(theme.get("font_family", "Segoe UI")).replace("'", "")),
         "font_size": str(theme.get("font_size", 10)),
         "radius": str(theme.get("radius", 14)),
     }
@@ -3706,97 +4434,109 @@ def apply_style(app, theme=None):
     CURRENT_THEME.update(theme)
     pal = build_palette(theme)
     sheet = """
-    QWidget { color: #E9E4F0; font-family: 'Segoe UI'; font-size: 10pt; }
-    QDialog, QMainWindow { background: #07060B; }
-    QWidget#mainContent { background: #07060B; }
+    QWidget { color: @TEXT@; font-family: 'Segoe UI'; font-size: 10pt; }
+    QDialog, QMainWindow { background: @BG@; }
+    QWidget#mainContent { background: @BG@; }
 
     /* ---------- Sidebar ---------- */
-    QFrame#sidebar { background: #100D18; border-right: 1px solid #241E31; }
-    QLabel#brand { font-size: 23pt; font-weight: 900; letter-spacing: 2px; color: @ACCENT@; }
-    QLabel#eyebrow { color: #7C7288; font-size: 8pt; font-weight: 700; letter-spacing: 1.6px; }
-    QLabel#sidebarStatus { color: @ACCENT_TEXT@; background: @ACCENT_SOFT@; border: 1px solid @ACCENT_BORDER_SOFT@; border-radius: 9px; padding: 9px 10px; font-size: 8pt; font-weight: 700; }
-    QPushButton#navButton { text-align: left; background: transparent; border: 1px solid transparent; border-left: 3px solid transparent; color: #B3A9BE; padding: 12px 13px; font-weight: 600; border-radius: 8px; }
-    QPushButton#navButton:hover { background: #191320; border-color: #2C2438; color: #F1EAF6; }
-    QPushButton#navButton:checked { background: @ACCENT_SOFT@; border: 1px solid @ACCENT_BORDER_SOFT@; border-left: 3px solid @ACCENT_DIM@; color: @ACCENT_TEXT@; }
+    QFrame#sidebar { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 @SIDEBAR@, stop:1 @BG@); border-right: 1px solid @BORDER_SOFT@; }
+    QLabel#brand { font-size: 21pt; font-weight: 800; letter-spacing: 2.2px; color: @ACCENT@; }
+    QLabel#eyebrow { color: @TEXT_DIM@; font-size: 7pt; font-weight: 700; letter-spacing: 1.8px; }
+    QLabel#sidebarStatus { color: @ACCENT_TEXT@; background: @ACCENT_SOFT@; border: 1px solid @ACCENT_BORDER_SOFT@; border-radius: 10px; padding: 9px 12px; font-size: 8pt; font-weight: 700; }
+    QPushButton#navButton { text-align: left; background: transparent; border: 1px solid transparent; color: @TEXT_MUTED@; padding: 11px 14px; font-weight: 600; border-radius: 10px; }
+    QPushButton#navButton:hover { background: @NAV_HOVER@; border-color: @BORDER_SOFT@; color: @TEXT@; }
+    QPushButton#navButton:checked { background: @ACCENT_SOFT@; border: 1px solid @ACCENT_BORDER_SOFT@; color: @ACCENT_TEXT@; font-weight: 700; }
 
     /* ---------- Typography ---------- */
-    QLabel#heading { font-size: 24pt; font-weight: 700; color: #F5F1F8; }
-    QLabel#sectionTitle { color: #F0EAF5; font-size: 12pt; font-weight: 700; }
-    QLabel#muted { color: #948BA0; }
-    QLabel#hint { color: #9E94AA; font-size: 9pt; }
-    QLabel#statusPill { color: #A9A1B4; background: #14111C; border: 1px solid #2A2336; border-radius: 11px; padding: 6px 11px; font-size: 8pt; font-weight: 600; }
-    QLabel#pill { background: @ACCENT_SOFT@; border: 1px solid @ACCENT_BORDER@; border-radius: 10px; padding: 7px 12px; color: @ACCENT_TEXT@; font-weight: 700; }
-    QLabel#pathBox { background: #0B0910; border: 1px solid #2C2438; border-radius: 9px; padding: 12px; color: #B6ACC2; }
+    QLabel#heading { font-size: 23pt; font-weight: 700; color: @TEXT@; }
+    QLabel#sectionTitle { color: @TEXT@; font-size: 12pt; font-weight: 700; }
+    QLabel#muted { color: @TEXT_MUTED@; }
+    QLabel#hint { color: @TEXT_DIM@; font-size: 9pt; }
+    QLabel#statusPill { color: @TEXT_MUTED@; background: @SURFACE@; border: 1px solid @BORDER@; border-radius: 12px; padding: 6px 12px; font-size: 8pt; font-weight: 600; }
+    QLabel#pill { background: @ACCENT_SOFT@; border: 1px solid @ACCENT_BORDER_SOFT@; border-radius: 10px; padding: 6px 12px; color: @ACCENT_TEXT@; font-size: 9pt; font-weight: 700; }
+    QLabel#pathBox { background: @INPUT_BG@; border: 1px solid @BORDER@; border-radius: 10px; padding: 12px 14px; color: @TEXT_MUTED@; font-family: 'Consolas'; font-size: 9pt; }
 
-    /* ---------- Balance block ---------- */
-    QFrame#balanceCard { background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #1B1424, stop:1 #100D17); border: 1px solid #2E2439; border-radius: 16px; }
-    QLabel#balanceValue { color: @ACCENT@; font-size: 30pt; font-weight: 800; letter-spacing: 0.5px; }
-    QLabel#statValue { color: #CFC7D9; font-size: 13pt; font-weight: 700; }
-    QFrame#vDivider { background: #2A2236; border: none; }
+    /* ---------- Balance / Hero block ---------- */
+    QFrame#balanceCard { background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 @BALANCE_TOP@, stop:1 @BALANCE_BOTTOM@); border: 1px solid @BORDER@; border-radius: 18px; }
+    QLabel#balanceValue { color: @ACCENT@; font-size: 31pt; font-weight: 800; letter-spacing: -0.3px; }
+    QLabel#statValue { color: @TEXT@; font-size: 13pt; font-weight: 700; }
+    QFrame#vDivider { background: @BORDER@; border: none; }
 
-    /* ---------- Cards ---------- */
-    QFrame#sectionCard { background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #171320, stop:1 #0F0C15); border: 1px solid #2A2236; border-radius: 14px; }
-    QFrame#sectionCard:hover { background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #221A2A, stop:1 #141019); border: 1px solid @ACCENT_BORDER@; }
-    QLabel#cardIcon { background: @ACCENT_SOFT@; border: 1px solid @ACCENT_BORDER@; border-radius: 11px; color: @ACCENT_TEXT@; font-size: 15pt; }
-    QLabel#cardTitle { color: #F2ECF7; font-size: 12pt; font-weight: 700; }
-    QLabel#cardValue { color: @ACCENT_TEXT@; font-size: 9pt; font-weight: 700; letter-spacing: 0.4px; }
-    QLabel#cardBadge { color: #8FC9A4; background: #14201A; border: 1px solid #274434; border-radius: 8px; padding: 3px 8px; font-size: 7pt; font-weight: 700; }
-    QLabel#cardBadgeOff { color: #8C8398; background: #17141D; border: 1px solid #2C2438; border-radius: 8px; padding: 3px 8px; font-size: 7pt; font-weight: 700; }
+    /* ---------- Section cards ---------- */
+    QFrame#sectionCard { background: transparent; border: none; }
+    QLabel#cardIcon { background: @ACCENT_SOFT@; border: 1px solid @ACCENT_BORDER_SOFT@; border-radius: 11px; color: @ACCENT_TEXT@; font-size: 15pt; }
+    QLabel#cardTitle { color: @TEXT@; font-size: 12pt; font-weight: 700; }
+    QLabel#cardValue { color: @TEXT_MUTED@; font-size: 9pt; font-weight: 600; }
+    QLabel#cardArrow { color: @ACCENT_TEXT@; font-size: 11pt; font-weight: 700; }
+    QLabel#cardBadge { color: @BADGE_OK_FG@; background: @BADGE_OK_BG@; border: 1px solid @BADGE_OK_BD@; border-radius: 9px; padding: 3px 9px; font-size: 7pt; font-weight: 700; letter-spacing: 0.4px; }
+    QLabel#cardBadgeOff { color: @TEXT_DIM@; background: @SURFACE_ALT@; border: 1px solid @BORDER@; border-radius: 9px; padding: 3px 9px; font-size: 7pt; font-weight: 700; letter-spacing: 0.4px; }
+
+    /* ---------- Theme preset cards ---------- */
+    QFrame#presetCard { background: @SURFACE_ALT@; border: 1px solid @BORDER@; border-radius: 12px; }
+    QFrame#presetCard:hover { background: @SURFACE_HOVER@; border: 1px solid @ACCENT_BORDER@; }
+    QFrame#presetCard[active="true"] { background: @ACCENT_SOFT@; border: 1.5px solid @ACCENT@; }
+    QLabel#presetTitle { color: @TEXT@; font-size: 9pt; font-weight: 700; }
+    QLabel#presetSub { color: @TEXT_DIM@; font-size: 8pt; }
 
     /* ---------- Surfaces ---------- */
-    QFrame#surfaceCard { background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #141019, stop:1 #0E0C14); border: 1px solid #2A2236; border-radius: 14px; }
-    QFrame#dropFrame { background: #0E0C14; border: 1px dashed @ACCENT_BORDER@; border-radius: 16px; }
-    QFrame#dropFrame[active="true"] { background: @ACCENT_SOFT@; border: 1px solid @ACCENT@; }
-    QLabel#dropSymbol { color: @ACCENT@; font-size: 29pt; font-weight: 300; }
-    QLabel#dropTitle { font-size: 12pt; font-weight: 600; }
+    QFrame#surfaceCard { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 @SURFACE@, stop:1 @SURFACE_END@); border: 1px solid @BORDER@; border-radius: 16px; }
+    QFrame#dropFrame { background: @INPUT_BG@; border: 1.5px dashed @ACCENT_BORDER@; border-radius: 16px; }
+    QFrame#dropFrame[active="true"] { background: @ACCENT_SOFT@; border: 1.5px solid @ACCENT@; }
+    QLabel#dropSymbol { color: @ACCENT@; font-size: 30pt; font-weight: 300; }
+    QLabel#dropTitle { color: @TEXT@; font-size: 12pt; font-weight: 600; }
 
     /* ---------- Toast ---------- */
-    QFrame#toast { background: #16121D; border: 1px solid #2E2439; border-radius: 12px; }
-    QLabel#toastDot { background: #4CAF50; border-radius: 5px; }
-    QLabel#toastText { color: #DCD5E5; font-size: 9pt; font-weight: 600; }
+    QFrame#toast { background: @SURFACE_ALT@; border: 1px solid @ACCENT_BORDER@; border-radius: 12px; }
+    QLabel#toastDot { background: @ACCENT@; border-radius: 5px; }
+    QLabel#toastText { color: @TEXT@; font-size: 9pt; font-weight: 600; }
 
     /* ---------- Controls ---------- */
-    QPushButton { background: #171320; border: 1px solid #2E2439; border-radius: 9px; padding: 10px 15px; color: #E4DDEC; }
-    QPushButton:hover { background: #221A2A; border-color: @ACCENT_BORDER@; }
-    QPushButton#primary { background: @ACCENT@; border: 1px solid @ACCENT_HOVER@; color: @BUTTON_TEXT@; font-weight: 800; padding: 12px 19px; }
-    QPushButton#primary:hover { background: @ACCENT_HOVER@; }
-    QPushButton#primary:pressed { background: @ACCENT_PRESS@; }
-    QPushButton#secondary { background: @ACCENT_SOFT@; border: 1px solid @ACCENT_BORDER@; color: @ACCENT_TEXT@; font-weight: 700; }
+    QPushButton { background: @SURFACE_ALT@; border: 1px solid @BORDER@; border-radius: 10px; padding: 9px 15px; color: @TEXT@; font-weight: 600; }
+    QPushButton:hover { background: @SURFACE_HOVER@; border-color: @ACCENT_BORDER@; }
+    QPushButton:disabled { color: @TEXT_DIM@; border-color: @BORDER_SOFT@; }
+    QPushButton#primary { background: @ACCENT@; border: 1px solid @ACCENT@; color: @BUTTON_TEXT@; font-weight: 700; padding: 11px 20px; border-radius: 10px; }
+    QPushButton#primary:hover { background: @ACCENT_HOVER@; border-color: @ACCENT_HOVER@; }
+    QPushButton#primary:pressed { background: @ACCENT_PRESS@; border-color: @ACCENT_PRESS@; }
+    QPushButton#secondary { background: @ACCENT_SOFT@; border: 1px solid @ACCENT_BORDER_SOFT@; color: @ACCENT_TEXT@; font-weight: 700; border-radius: 10px; }
     QPushButton#secondary:hover { background: @ACCENT_SOFT_HOVER@; border-color: @ACCENT@; }
-    QPushButton#subtle, QPushButton#textButton { background: transparent; border: 1px solid transparent; color: #A096AC; }
-    QPushButton#subtle:hover, QPushButton#textButton:hover { color: @ACCENT_TEXT@; background: @ACCENT_SOFT@; }
+    QPushButton#subtle, QPushButton#textButton { background: transparent; border: 1px solid transparent; color: @TEXT_MUTED@; }
+    QPushButton#subtle:hover, QPushButton#textButton:hover { color: @ACCENT_TEXT@; background: @ACCENT_SOFT@; border-color: @ACCENT_BORDER_SOFT@; }
 
-    QLineEdit, QComboBox, QSpinBox { background: #0B0910; border: 1px solid #2E2439; border-radius: 9px; padding: 10px 12px; selection-background-color: @ACCENT_SELECTION@; }
-    QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border: 1px solid @ACCENT@; background: #150F19; }
-    QLineEdit#hotkeyInput { background: #0B0910; border: 1px solid @ACCENT_BORDER@; color: @ACCENT_TEXT@; font-size: 13pt; font-weight: 800; padding: 14px; selection-background-color: @ACCENT_SELECTION@; }
-    QLineEdit#hotkeyInput:focus { border: 1px solid @ACCENT@; background: @ACCENT_SOFT@; }
-    QComboBox QAbstractItemView { background: #15111C; selection-background-color: @ACCENT_SOFT_HOVER@; }
+    QLineEdit, QComboBox, QSpinBox, QDateTimeEdit, QTextEdit { background: @INPUT_BG@; border: 1px solid @BORDER@; border-radius: 10px; padding: 9px 12px; color: @TEXT@; selection-background-color: @ACCENT_SELECTION@; selection-color: @TEXT@; }
+    QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDateTimeEdit:focus, QTextEdit:focus { border: 1px solid @ACCENT@; background: @INPUT_FOCUS@; }
+    QLineEdit#hotkeyInput { background: @INPUT_BG@; border: 1.5px solid @ACCENT_BORDER@; color: @ACCENT_TEXT@; font-size: 13pt; font-weight: 800; padding: 14px; border-radius: 12px; selection-background-color: @ACCENT_SELECTION@; }
+    QLineEdit#hotkeyInput:focus { border: 1.5px solid @ACCENT@; background: @ACCENT_SOFT@; }
+    QComboBox QAbstractItemView { background: @SURFACE@; border: 1px solid @BORDER@; border-radius: 8px; padding: 4px; color: @TEXT@; selection-background-color: @ACCENT_SOFT_HOVER@; selection-color: @ACCENT_TEXT@; }
 
-    QListWidget { background: #0B0910; border: 1px solid #2C2438; border-radius: 10px; padding: 8px; }
-    QListWidget::item { background: #15111C; border: 1px solid #2A2236; border-radius: 8px; padding: 10px; margin: 3px; }
-    QListWidget::item:selected { border: 1px solid @ACCENT_DIM@; background: @ACCENT_SOFT@; }
+    QListWidget { background: @INPUT_BG@; border: 1px solid @BORDER@; border-radius: 12px; padding: 8px; color: @TEXT@; }
+    QListWidget::item { background: @SURFACE@; border: 1px solid @BORDER_SOFT@; border-radius: 10px; padding: 10px 12px; margin: 3px 2px; color: @TEXT@; }
+    QListWidget::item:hover { background: @SURFACE_ALT@; border-color: @BORDER@; }
+    QListWidget::item:selected { border: 1px solid @ACCENT_BORDER@; background: @ACCENT_SOFT@; color: @TEXT@; }
 
-    QProgressBar { background: #100D18; border: 1px solid #2E2439; border-radius: 6px; height: 8px; }
-    QProgressBar::chunk { background: @ACCENT@; border-radius: 6px; }
-    QMenu { background: #15111C; border: 1px solid #2E2439; padding: 6px; }
-    QMenu::item { padding: 8px 25px; border-radius: 5px; }
+    QProgressBar { background: @SURFACE_ALT@; border: 1px solid @BORDER@; border-radius: 5px; height: 8px; text-align: center; }
+    QProgressBar::chunk { background: @ACCENT@; border-radius: 4px; }
+    QMenu { background: @SURFACE@; border: 1px solid @BORDER@; border-radius: 10px; padding: 6px; color: @TEXT@; }
+    QMenu::item { padding: 8px 24px; border-radius: 6px; }
     QMenu::item:selected { background: @ACCENT_SOFT@; color: @ACCENT_TEXT@; }
-    QMessageBox { background: #0E0C14; }
-    QScrollBar:vertical { background: #0B0910; width: 10px; margin: 2px; }
-    QScrollBar::handle:vertical { background: #3B3147; border-radius: 4px; min-height: 24px; }
-    QScrollBar::handle:vertical:hover { background: @ACCENT_DIM@; }
+    QMessageBox { background: @BG@; color: @TEXT@; }
+    QScrollBar:vertical { background: transparent; width: 8px; margin: 4px 1px; }
+    QScrollBar::handle:vertical { background: @SCROLL_HANDLE@; border-radius: 4px; min-height: 28px; }
+    QScrollBar::handle:vertical:hover { background: @ACCENT_BORDER@; }
+    QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }
+    QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
 
     /* ---------- Theme editor ---------- */
     QScrollArea#themeScroll { background: transparent; border: none; }
     QScrollArea#themeScroll > QWidget > QWidget { background: transparent; }
-    QFrame#themeRow { background: @SURFACE_ALT@; border: 1px solid @BORDER@; border-radius: 9px; }
+    QFrame#themeRow { background: @SURFACE_ALT@; border: 1px solid @BORDER_SOFT@; border-radius: 10px; }
+    QFrame#themeRow:hover { border-color: @BORDER@; }
     QLabel#rowLabel { color: @TEXT@; font-weight: 600; }
     QLabel#rowHex { color: @TEXT_MUTED@; font-size: 9pt; font-family: 'Consolas'; }
     QPushButton#swatchButton { border: 1px solid @BORDER@; border-radius: 6px; padding: 0; }
     QPushButton#autoButton { background: transparent; border: 1px solid @BORDER@; border-radius: 6px; padding: 3px 8px; color: @TEXT_MUTED@; font-size: 7pt; font-weight: 700; }
     QPushButton#autoButton:hover { color: @ACCENT_TEXT@; border-color: @ACCENT_BORDER@; }
-    QFrame#inlinePicker { background: @SURFACE@; border: 1px solid @ACCENT_BORDER@; border-radius: 10px; }
-    QFrame#linkPanel { background: @ACCENT_SOFT@; border: 1px solid @ACCENT_BORDER@; border-radius: 10px; }
+    QFrame#inlinePicker { background: @SURFACE@; border: 1px solid @ACCENT_BORDER@; border-radius: 12px; }
+    QFrame#linkPanel { background: @ACCENT_SOFT@; border: 1px solid @ACCENT_BORDER@; border-radius: 12px; }
     QLabel#linkCode { color: @ACCENT_TEXT@; font-size: 13pt; font-weight: 800; font-family: 'Consolas'; }
     QLabel#linkUrl { color: @TEXT_MUTED@; font-size: 9pt; }
     """
@@ -3816,10 +4556,647 @@ def apply_style(app, theme=None):
     app.setStyleSheet(sheet)
 
 
+
+# ---------------------------------------------------------------------------
+# WebView Dashboard Bridge (pywebview + local loopback API)
+# ---------------------------------------------------------------------------
+import secrets
+import threading
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse, quote
+
+
+def _storage_files_payload():
+    files = sorted(
+        [p for p in STORAGE_DIR.iterdir() if p.is_file()],
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    out = []
+    total = 0
+    for p in files:
+        try:
+            st = p.stat()
+            total += st.st_size
+            out.append({
+                "name": p.name,
+                "path": str(p),
+                "ext": p.suffix.lstrip(".").upper() or "FILE",
+                "size": human_size(st.st_size),
+                "date": datetime.fromtimestamp(st.st_mtime).strftime("%d.%m · %H:%M"),
+            })
+        except OSError:
+            continue
+    return out, total
+
+
+class WebViewSignals(QObject):
+    themeUpdated = Signal(dict)
+    radialRequested = Signal()
+
+
+class AtlasWebViewServer:
+    """Serves atlas.html (or atlas_ui.html) and a token-protected JSON API on 127.0.0.1."""
+
+    def __init__(self, app_ref):
+        self.app_ref = app_ref
+        self.signals = WebViewSignals()
+        self.token = secrets.token_urlsafe(24)
+        self.ui_file = self._find_ui_file()
+        self.port = 0
+        self._server = None
+        self._thread = None
+        self._proc = None
+        self.requested_page = None
+        self.page_seq = 0
+
+    @staticmethod
+    def _find_ui_file():
+        for name in ("atlas.html", "atlas_ui.html"):
+            candidate = APP_ROOT / name
+            if candidate.is_file():
+                return candidate
+        return APP_ROOT / "atlas.html"
+
+    def start(self):
+        if self._server is not None:
+            return
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, fmt, *args):
+                return
+
+            def _send_json(self, code, data):
+                body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Atlas-Token")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def _authorized(self):
+                return self.headers.get("X-Atlas-Token") == outer.token
+
+            def do_OPTIONS(self):
+                self.send_response(204)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Atlas-Token")
+                self.end_headers()
+
+            def do_GET(self):
+                parsed = urlparse(self.path)
+                if parsed.path in ("/", "/atlas.html", "/atlas_ui.html"):
+                    outer.ui_file = outer._find_ui_file()
+                    if not outer.ui_file.is_file():
+                        self._send_json(404, {"error": "atlas.html / atlas_ui.html не найден рядом с app.py"})
+                        return
+                    html_bytes = outer.ui_file.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(html_bytes)))
+                    self.end_headers()
+                    self.wfile.write(html_bytes)
+                    return
+
+                if parsed.path == "/api/state":
+                    if not self._authorized():
+                        self._send_json(403, {"error": "forbidden"})
+                        return
+                    cfg = outer.app_ref.config
+                    files, total = _storage_files_payload()
+                    self._send_json(200, {
+                        "version": __version__,
+                        "theme": theme_of(cfg),
+                        "preset_id": cfg.get("theme_preset_id"),
+                        "hotkey": cfg.get("hotkey", "ctrl+space"),
+                        "items": cfg.get("items", []),
+                        "notes": load_notes(),
+                        "files": files,
+                        "storage_size_text": human_size(total),
+                        "ffmpeg": bool(find_ffmpeg()),
+                        "telegram": {
+                            "chat_id": (cfg.get("telegram") or {}).get("chat_id"),
+                            "username": (cfg.get("telegram") or {}).get("username"),
+                        },
+                    })
+                    return
+                if parsed.path == "/api/nav":
+                    if not self._authorized():
+                        self._send_json(403, {"error": "forbidden"})
+                        return
+                    self._send_json(200, {
+                        "page": outer.requested_page,
+                        "seq": outer.page_seq,
+                    })
+                    return
+
+                if parsed.path == "/api/logs":
+                    if not self._authorized():
+                        self._send_json(403, {"error": "forbidden"})
+                        return
+                    try:
+                        text = LOG_PATH.read_text(encoding="utf-8", errors="replace") if LOG_PATH.is_file() else ""
+                        lines = text.splitlines()[-250:]
+                        self._send_json(200, {"ok": True, "lines": lines, "path": str(LOG_PATH)})
+                    except Exception as exc:
+                        self._send_json(200, {"ok": False, "error": str(exc), "lines": []})
+                    return
+
+                self._send_json(404, {"error": "not found"})
+
+            def do_POST(self):
+                if not self._authorized():
+                    self._send_json(403, {"error": "forbidden"})
+                    return
+                parsed = urlparse(self.path)
+                length = int(self.headers.get("Content-Length", "0") or "0")
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                try:
+                    data = json.loads(raw.decode("utf-8"))
+                except Exception:
+                    data = {}
+
+                if parsed.path == "/api/theme":
+                    cfg = load_config()
+                    preset_id = data.pop("preset_id", None)
+                    t = normalize_theme({**theme_of(cfg), **data})
+                    cfg["theme"] = t
+                    if preset_id:
+                        cfg["theme_preset_id"] = preset_id
+                    save_config(cfg)
+                    outer.signals.themeUpdated.emit(cfg)
+                    self._send_json(200, {"ok": True})
+                    return
+
+                if parsed.path == "/api/radial/open":
+                    outer.signals.radialRequested.emit()
+                    self._send_json(200, {"ok": True})
+                    return
+
+                if parsed.path == "/api/notes/save_all":
+                    incoming = data.get("notes") or []
+                    normalized = []
+                    for n in incoming:
+                        normalized.append({
+                            "id": str(n.get("id") or uuid.uuid4().hex),
+                            "text": str(n.get("text") or ""),
+                            "created": float(n.get("created") or datetime.now().timestamp()),
+                            "due": n.get("due"),
+                            "notify": bool(n.get("tg", n.get("notify", False))),
+                            "sent": bool(n.get("sent", False)),
+                        })
+                    save_notes(normalized)
+                    self._send_json(200, {"ok": True})
+                    return
+
+                if parsed.path == "/api/storage/add":
+                    import base64
+                    raw_name = Path(str(data.get("name") or "file")).name
+                    safe_name = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", raw_name).strip(" ._") or "file"
+                    b64 = str(data.get("content_b64") or "")
+                    try:
+                        payload = base64.b64decode(b64) if b64 else b""
+                        dest = STORAGE_DIR / f"{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:6]}_{safe_name}"
+                        dest.write_bytes(payload)
+                        files, total = _storage_files_payload()
+                        self._send_json(200, {
+                            "ok": True,
+                            "name": dest.name,
+                            "files": files,
+                            "storage_size_text": human_size(total),
+                        })
+                    except Exception as exc:
+                        log_error("Storage add failed: " + repr(exc))
+                        self._send_json(200, {"ok": False, "error": str(exc)})
+                    return
+
+                if parsed.path == "/api/storage/open":
+                    target = Path(str(data.get("path") or ""))
+                    try:
+                        if not target.is_file() or target.resolve().parent != STORAGE_DIR.resolve():
+                            self._send_json(404, {"ok": False, "error": "Файл не найден на полке"})
+                            return
+                        if sys.platform == "win32":
+                            os.startfile(str(target))
+                        else:
+                            webbrowser.open(target.as_uri())
+                        self._send_json(200, {"ok": True})
+                    except Exception as exc:
+                        log_error("Storage open failed: " + repr(exc))
+                        self._send_json(200, {"ok": False, "error": str(exc)})
+                    return
+
+                if parsed.path == "/api/storage/remove":
+                    target = Path(str(data.get("path") or ""))
+                    try:
+                        if target.is_file() and target.resolve().parent == STORAGE_DIR.resolve():
+                            target.unlink()
+                    except Exception as exc:
+                        self._send_json(500, {"error": str(exc)})
+                        return
+                    files, total = _storage_files_payload()
+                    self._send_json(200, {"files": files, "storage_size_text": human_size(total)})
+                    return
+
+                if parsed.path == "/api/update/check":
+                    try:
+                        info = check_for_update(outer.app_ref.config)
+                        self._send_json(200, {
+                            "ok": True,
+                            "current_version": __version__,
+                            "update": info,
+                        })
+                    except Exception as exc:
+                        log_error("Update check API failed: " + traceback.format_exc())
+                        self._send_json(200, {
+                            "ok": False,
+                            "current_version": __version__,
+                            "error": f"{type(exc).__name__}: {exc}",
+                        })
+                    return
+
+                if parsed.path == "/api/logs/clear":
+                    try:
+                        if LOG_PATH.is_file():
+                            LOG_PATH.write_text("", encoding="utf-8")
+                        self._send_json(200, {"ok": True})
+                    except Exception as exc:
+                        self._send_json(200, {"ok": False, "error": str(exc)})
+                    return
+
+                if parsed.path == "/api/telegram/link/start":
+                    code = "".join(random.choices("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", k=8))
+                    url = f"https://t.me/{ATLAS_BOT}?start={code}"
+                    try:
+                        atlas_api(outer.app_ref.config, "/api/atlas/link/start", {"code": code})
+                    except Exception as exc:
+                        log_error("Telegram link start failed: " + repr(exc))
+                        self._send_json(200, {
+                            "ok": False,
+                            "code": code,
+                            "url": url,
+                            "error": f"Сервер недоступен: {exc}",
+                        })
+                        return
+                    try:
+                        opened = bool(webbrowser.open(url))
+                    except Exception:
+                        opened = False
+                    self._send_json(200, {"ok": True, "code": code, "url": url, "opened": opened})
+                    return
+
+                if parsed.path == "/api/telegram/link/status":
+                    code = str(data.get("code") or "").strip()
+                    if not code:
+                        self._send_json(200, {"ok": False, "linked": False, "error": "empty code"})
+                        return
+                    try:
+                        res = atlas_api(outer.app_ref.config, f"/api/atlas/link/status?code={quote(code)}")
+                    except Exception as exc:
+                        log_error("Telegram link status failed: " + repr(exc))
+                        self._send_json(200, {"ok": False, "linked": False, "error": f"{type(exc).__name__}: {exc}"})
+                        return
+                    if res.get("linked") or res.get("chat_id"):
+                        cfg = load_config()
+                        tg = cfg.setdefault("telegram", {})
+                        tg["chat_id"] = res.get("chat_id")
+                        tg["username"] = res.get("username")
+                        save_config(cfg)
+                        outer.app_ref.config = cfg
+                        log_error(f"Telegram linked via WebView: @{tg.get('username') or tg.get('chat_id')}")
+                        self._send_json(200, {
+                            "ok": True,
+                            "linked": True,
+                            "chat_id": tg.get("chat_id"),
+                            "username": tg.get("username"),
+                        })
+                    else:
+                        self._send_json(200, {"ok": True, "linked": False})
+                    return
+
+                if parsed.path == "/api/telegram/unlink":
+                    cfg = load_config()
+                    tg = cfg.setdefault("telegram", {})
+                    tg["chat_id"] = None
+                    tg["username"] = None
+                    save_config(cfg)
+                    outer.app_ref.config = cfg
+                    self._send_json(200, {"ok": True})
+                    return
+
+                self._send_json(404, {"error": "not found"})
+
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.port = self._server.server_address[1]
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        self._thread.start()
+
+    def open_window(self, page="overview"):
+        self.ui_file = self._find_ui_file()
+        if not self.ui_file.is_file():
+            log_error("atlas.html / atlas_ui.html missing next to app.py; falling back to classic Qt dashboard")
+            return False
+        self.start()
+        self.requested_page = page
+        self.page_seq += 1
+        if self._proc is not None and self._proc.poll() is None:
+            if sys.platform == "win32":
+                try:
+                    hwnd = ctypes.windll.user32.FindWindowW(None, "ATLAS")
+                    if hwnd:
+                        if ctypes.windll.user32.IsIconic(hwnd):
+                            ctypes.windll.user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                        ctypes.windll.user32.SetForegroundWindow(hwnd)
+                except Exception:
+                    pass
+            return True
+        api_base = f"http://127.0.0.1:{self.port}"
+        url = (
+            f"{api_base}/{self.ui_file.name}"
+            f"?api={quote(api_base, safe='')}"
+            f"&token={quote(self.token, safe='')}"
+            f"&page={quote(page, safe='')}"
+        )
+        try:
+            _write_atlas_ico(theme_of(self.app_ref.config).get("accent", "#F47B20"))
+        except Exception as exc:
+            log_error("Icon export failed: " + repr(exc))
+        try:
+            self._proc = subprocess.Popen(
+                [sys.executable, str(Path(__file__).resolve()), "--webview", url],
+                cwd=str(APP_ROOT),
+            )
+            return True
+        except Exception as exc:
+            log_error("WebView launch failed: " + repr(exc))
+            return False
+
+    def stop(self):
+        if self._proc is not None and self._proc.poll() is None:
+            try:
+                self._proc.terminate()
+            except Exception:
+                pass
+        if self._server is not None:
+            try:
+                self._server.shutdown()
+            except Exception:
+                pass
+
+
+def _set_win_titlebar_light(is_light):
+    """Switch the native Windows 10/11 titlebar between light and dark."""
+    if sys.platform != "win32":
+        return
+    try:
+        hwnd = ctypes.windll.user32.FindWindowW(None, "ATLAS")
+        if not hwnd:
+            return
+        dark_val = ctypes.c_int(0 if is_light else 1)
+        dwm = ctypes.windll.dwmapi
+        for attr in (20, 19):
+            dwm.DwmSetWindowAttribute(
+                ctypes.c_void_p(hwnd),
+                attr,
+                ctypes.byref(dark_val),
+                ctypes.sizeof(dark_val),
+            )
+    except Exception:
+        pass
+
+
+def _write_atlas_ico(accent="#F47B20"):
+    """Save the ATLAS logo as a Windows .ico file (PNG-encoded) for the taskbar."""
+    import struct
+    from PySide6.QtCore import QBuffer, QIODevice
+    ico_path = APP_DIR / "atlas.ico"
+    icon = make_icon(accent)
+    pixmap = icon.pixmap(64, 64)
+    buf = QBuffer()
+    buf.open(QIODevice.WriteOnly)
+    pixmap.save(buf, "PNG")
+    png_bytes = bytes(buf.data())
+    buf.close()
+    # ICONDIR (6 bytes) + ICONDIRENTRY (16 bytes) + PNG payload
+    header = struct.pack("<HHH", 0, 1, 1)
+    entry = struct.pack("<BBBBHHII", 64, 64, 0, 0, 1, 32, len(png_bytes), 22)
+    ico_path.write_bytes(header + entry + png_bytes)
+    return ico_path
+
+
+def _apply_win_taskbar_icon(ico_path):
+    """Set the custom ATLAS icon on the WebView HWND so Windows replaces the Python icon."""
+    if sys.platform != "win32" or not Path(ico_path).is_file():
+        return
+    try:
+        hwnd = ctypes.windll.user32.FindWindowW(None, "ATLAS")
+        if not hwnd:
+            return
+        IMAGE_ICON = 1
+        LR_LOADFROMFILE = 0x0010
+        LR_DEFAULTSIZE = 0x0040
+        WM_SETICON = 0x0080
+        ICON_SMALL = 0
+        ICON_BIG = 1
+        hicon_big = ctypes.windll.user32.LoadImageW(
+            None, str(ico_path), IMAGE_ICON, 64, 64, LR_LOADFROMFILE
+        )
+        hicon_small = ctypes.windll.user32.LoadImageW(
+            None, str(ico_path), IMAGE_ICON, 32, 32, LR_LOADFROMFILE | LR_DEFAULTSIZE
+        )
+        if hicon_big:
+            ctypes.windll.user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, hicon_big)
+        if hicon_small:
+            ctypes.windll.user32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, hicon_small)
+    except Exception:
+        pass
+
+
+def _run_webview_child(url):
+    """Run pywebview in a clean dedicated frameless process with ATLAS taskbar icon."""
+    if sys.platform == "win32":
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("neirov.ATLAS.app")
+        except Exception:
+            pass
+    try:
+        import webview
+    except ImportError:
+        webbrowser.open(url)
+        return
+
+    ico_path = APP_DIR / "atlas.ico"
+    state = {"maximized": False, "win": None, "normal_rect": None, "anim_gen": 0}
+
+    def _get_hwnd():
+        if sys.platform != "win32":
+            return None
+        try:
+            return ctypes.windll.user32.FindWindowW(None, "ATLAS") or None
+        except Exception:
+            return None
+
+    def _get_rect(hwnd):
+        r = wintypes.RECT()
+        ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(r))
+        return (r.left, r.top, r.right - r.left, r.bottom - r.top)
+
+    def _get_work_area(hwnd):
+        class _MONITORINFO(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.DWORD),
+                ("rcMonitor", wintypes.RECT),
+                ("rcWork", wintypes.RECT),
+                ("dwFlags", wintypes.DWORD),
+            ]
+        hmon = ctypes.windll.user32.MonitorFromWindow(hwnd, 2)  # MONITOR_DEFAULTTONEAREST
+        mi = _MONITORINFO()
+        mi.cbSize = ctypes.sizeof(_MONITORINFO)
+        if ctypes.windll.user32.GetMonitorInfoW(hmon, ctypes.byref(mi)):
+            w = mi.rcWork
+            return (w.left, w.top, w.right - w.left, w.bottom - w.top)
+        return (0, 0, 1280, 720)
+
+    def _animate_rect(hwnd, src, dst, duration=0.19):
+        state["anim_gen"] += 1
+        gen = state["anim_gen"]
+        SWP_NOZORDER = 0x0004
+        SWP_NOACTIVATE = 0x0010
+
+        def _worker():
+            sx, sy, sw, sh = src
+            dx, dy, dw, dh = dst
+            start = time.perf_counter()
+            while True:
+                if state["anim_gen"] != gen:
+                    return
+                t = (time.perf_counter() - start) / duration
+                if t >= 1.0:
+                    break
+                # Ease-out cubic
+                e = 1.0 - (1.0 - t) ** 3
+                cx = int(round(sx + (dx - sx) * e))
+                cy = int(round(sy + (dy - sy) * e))
+                cw = int(round(sw + (dw - sw) * e))
+                ch = int(round(sh + (dh - sh) * e))
+                ctypes.windll.user32.SetWindowPos(hwnd, 0, cx, cy, cw, ch, SWP_NOZORDER | SWP_NOACTIVATE)
+                time.sleep(0.012)
+            if state["anim_gen"] == gen:
+                ctypes.windll.user32.SetWindowPos(hwnd, 0, dx, dy, dw, dh, SWP_NOZORDER | SWP_NOACTIVATE)
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    class _BridgeApi:
+        def set_chrome(self, is_light):
+            _set_win_titlebar_light(bool(is_light))
+
+        def minimize(self):
+            win = state.get("win")
+            if win is not None:
+                win.minimize()
+
+        def toggle_maximize(self):
+            win = state.get("win")
+            if win is None:
+                return False
+            hwnd = _get_hwnd()
+            if hwnd is None:
+                if state["maximized"]:
+                    win.restore()
+                    state["maximized"] = False
+                else:
+                    win.maximize()
+                    state["maximized"] = True
+                return state["maximized"]
+
+            cur = _get_rect(hwnd)
+            if state["maximized"]:
+                target = state.get("normal_rect") or (cur[0] + 60, cur[1] + 40, 1220, 780)
+                state["maximized"] = False
+                _animate_rect(hwnd, cur, target, duration=0.18)
+            else:
+                state["normal_rect"] = cur
+                target = _get_work_area(hwnd)
+                state["maximized"] = True
+                _animate_rect(hwnd, cur, target, duration=0.19)
+            return state["maximized"]
+
+        def restore_for_drag(self, screen_x=None, screen_y=None):
+            if not state["maximized"]:
+                return False
+            hwnd = _get_hwnd()
+            if hwnd is None:
+                return False
+            state["anim_gen"] += 1
+            cur = _get_rect(hwnd)
+            _, _, nw, nh = state.get("normal_rect") or (cur[0], cur[1], 1220, 780)
+            nw = max(860, min(nw, cur[2]))
+            nh = max(560, min(nh, cur[3]))
+            if screen_x is not None and screen_y is not None:
+                nx = int(screen_x) - nw // 2
+                ny = int(screen_y) - 20
+            else:
+                nx = cur[0] + (cur[2] - nw) // 2
+                ny = cur[1]
+            SWP_NOZORDER = 0x0004
+            SWP_NOACTIVATE = 0x0010
+            ctypes.windll.user32.SetWindowPos(hwnd, 0, nx, ny, nw, nh, SWP_NOZORDER | SWP_NOACTIVATE)
+            state["maximized"] = False
+            state["normal_rect"] = (nx, ny, nw, nh)
+            return True
+
+        def close(self):
+            win = state.get("win")
+            if win is not None:
+                win.destroy()
+
+    win = webview.create_window(
+        "ATLAS",
+        url,
+        width=1220,
+        height=780,
+        min_size=(860, 560),
+        frameless=True,
+        easy_drag=False,
+        background_color="#000000",
+        js_api=_BridgeApi(),
+    )
+    state["win"] = win
+
+    def _on_shown():
+        if ico_path.is_file():
+            for delay in (0.15, 0.5, 1.2):
+                threading.Timer(delay, _apply_win_taskbar_icon, args=(ico_path,)).start()
+
+    try:
+        win.events.shown += _on_shown
+    except Exception:
+        pass
+
+    start_kwargs = {}
+    if ico_path.is_file():
+        start_kwargs["icon"] = str(ico_path)
+    try:
+        webview.start(**start_kwargs)
+    except TypeError:
+        webview.start()
+
+
 def main():
+    if len(sys.argv) >= 3 and sys.argv[1] == "--webview":
+        _run_webview_child(sys.argv[2])
+        return
     try:
         if sys.platform != "win32":
             raise RuntimeError("ATLAS рассчитан на Windows 10/11.")
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("neirov.ATLAS.app")
+        except Exception:
+            pass
         app = QApplication(sys.argv)
         app.setApplicationName(APP_NAME)
         app.setQuitOnLastWindowClosed(False)
