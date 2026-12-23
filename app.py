@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
 )
 
 APP_NAME = "ATLAS"
-__version__ = "2.0.0"
+__version__ = "1.0.9"
 APP_ROOT = Path(__file__).resolve().parent
 GITHUB_REPO = "neirov/ATLAS"
 APP_DIR = Path(os.getenv("APPDATA", str(Path.home()))) / "ATLAS"
@@ -4988,6 +4988,59 @@ def _write_atlas_ico(accent="#F47B20"):
     return ico_path
 
 
+def _enable_win_native_minimize(hwnd):
+    """Enable full DWM window transitions, native shadow & rounded corners on frameless HWND."""
+    if sys.platform != "win32" or not hwnd:
+        return
+    try:
+        GWL_STYLE = -16
+        WS_THICKFRAME = 0x00040000
+        WS_MINIMIZEBOX = 0x00020000
+        WS_MAXIMIZEBOX = 0x00010000
+        WS_SYSMENU = 0x00080000
+        WS_CAPTION = 0x00C00000
+        SWP_NOMOVE = 0x0002
+        SWP_NOSIZE = 0x0001
+        SWP_NOZORDER = 0x0004
+        SWP_NOACTIVATE = 0x0010
+        SWP_FRAMECHANGED = 0x0020
+        user32 = ctypes.windll.user32
+        style = user32.GetWindowLongW(hwnd, GWL_STYLE)
+        # Keep window frameless (no native title bar), but add DWM animation/resize flags
+        new_style = (style | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU | WS_THICKFRAME) & ~WS_CAPTION
+        if new_style != style:
+            user32.SetWindowLongW(hwnd, GWL_STYLE, new_style)
+            user32.SetWindowPos(
+                hwnd, 0, 0, 0, 0, 0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+            )
+
+        # Explicitly enable DWM transitions, drop shadow & Windows 11 rounded corners
+        dwm = ctypes.windll.dwmapi
+        force_disabled = ctypes.c_int(0)
+        dwm.DwmSetWindowAttribute(
+            ctypes.c_void_p(hwnd), 3,  # DWMWA_TRANSITIONS_FORCEDISABLED
+            ctypes.byref(force_disabled), ctypes.sizeof(force_disabled),
+        )
+        corner_pref = ctypes.c_int(2)  # DWMWCP_ROUND
+        dwm.DwmSetWindowAttribute(
+            ctypes.c_void_p(hwnd), 33,  # DWMWA_WINDOW_CORNER_PREFERENCE
+            ctypes.byref(corner_pref), ctypes.sizeof(corner_pref),
+        )
+
+        class _MARGINS(ctypes.Structure):
+            _fields_ = [
+                ("cxLeftWidth", ctypes.c_int),
+                ("cxRightWidth", ctypes.c_int),
+                ("cyTopHeight", ctypes.c_int),
+                ("cyBottomHeight", ctypes.c_int),
+            ]
+        margins = _MARGINS(0, 0, 1, 0)
+        dwm.DwmExtendFrameIntoClientArea(ctypes.c_void_p(hwnd), ctypes.byref(margins))
+    except Exception:
+        pass
+
+
 def _apply_win_taskbar_icon(ico_path):
     """Set the custom ATLAS icon on the WebView HWND so Windows replaces the Python icon."""
     if sys.platform != "win32" or not Path(ico_path).is_file():
@@ -4996,6 +5049,7 @@ def _apply_win_taskbar_icon(ico_path):
         hwnd = ctypes.windll.user32.FindWindowW(None, "ATLAS")
         if not hwnd:
             return
+        _enable_win_native_minimize(hwnd)
         IMAGE_ICON = 1
         LR_LOADFROMFILE = 0x0010
         LR_DEFAULTSIZE = 0x0040
@@ -5095,6 +5149,13 @@ def _run_webview_child(url):
             _set_win_titlebar_light(bool(is_light))
 
         def minimize(self):
+            hwnd = _get_hwnd()
+            if hwnd is not None:
+                _enable_win_native_minimize(hwnd)
+                WM_SYSCOMMAND = 0x0112
+                SC_MINIMIZE = 0xF020
+                ctypes.windll.user32.SendMessageW(hwnd, WM_SYSCOMMAND, SC_MINIMIZE, 0)
+                return
             win = state.get("win")
             if win is not None:
                 win.minimize()
